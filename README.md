@@ -17,7 +17,7 @@ Browser-Erweiterung (Manifest V3) für Übersetzungen über die eigene Leitstell
 
 ## Voraussetzungen
 
-Vorgabe ist die eigene **Leitstelle**: sie vermittelt die Übersetzung an das passende Sprachmodell im Heimnetz (Fassade im OpenAI-Format, Schlüssel der Anwendung als Bearer). In der Erweiterung werden nur Adresse und Schlüssel eingetragen; der Schlüssel bleibt im lokalen Speicher des Browsers.
+Vorgabe ist die eigene **Leitstelle**: sie vermittelt die Übersetzung an das passende Sprachmodell im Heimnetz (Fassade im OpenAI-Format, Schlüssel der Anwendung als Bearer). In der Erweiterung werden Adresse und Schlüssel eingetragen, das Modell ist vorbelegt; der Schlüssel bleibt im lokalen Speicher des Browsers.
 
 Ohne eigene Leitstelle wird eines der folgenden Übersetzungs-Backends benötigt (nicht enthalten):
 
@@ -53,7 +53,7 @@ Optional:
 
 Leitstelle, LibreTranslate und LM Studio werden als Accordion-Panels konfiguriert. Das aktive Backend ist aufgeklappt, die anderen eingeklappt. Klick auf den Header wechselt.
 
-- **Leitstelle** (Vorgabe): Adresse und Schlüssel eintragen, "Verbindung prüfen"; Modell leer lassen, dann wählt die Leitstelle über ihre Kette. Ist sie ausgelastet oder schläft der Rechner mit dem Modell, wartet die Erweiterung und zeigt den Grund an.
+- **Leitstelle** (Vorgabe): Adresse und Schlüssel eintragen, "Verbindung prüfen", Modell wählen (Vorgabe `qwen/qwen3-next-80b`, festgelegt in `shared/providers.js`). Die Erweiterung nennt das Modell bei jeder Anfrage; die Leitstelle wählt nie selbst eines und lehnt Anfragen ohne Modell mit `modell_fehlt` ab. Ist sie ausgelastet oder schläft der Rechner mit dem Modell, wartet die Erweiterung und zeigt den Grund an.
 - **LibreTranslate**: Server-URL eingeben, optional API-Key
 - **LM Studio**: Server-URL eingeben, Modell auswählen
 - Temperatur, Max Tokens und Sprachliste gelten für beide Sprachmodell-Wege (Leitstelle und LM Studio)

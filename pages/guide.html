@@ -74,7 +74,7 @@
       <p>Wer eine eigene Leitstelle betreibt, übersetzt über sie. Die Leitstelle vermittelt jede Anfrage an das passende Sprachmodell im Heimnetz, lädt es bei Bedarf, verteilt die Last und weckt einen schlafenden Rechner. In der Erweiterung ist dafür nichts weiter einzustellen als Adresse und Schlüssel.</p>
 
       <h3>Schritt 1: Anwendung in der Leitstelle</h3>
-      <p>In der Leitstelle unter Anwendungen die Anwendung "Übersetzer (Browser)" anlegen, mit den Rechten <code>text</code> und <code>uebersetzen</code> und der Zone <code>heim</code>. Für die Wahl des Modells eine Kette für <code>text</code> eintragen (das Übersetzungsmodell zuerst). Den Schlüssel der Anwendung kopieren.</p>
+      <p>In der Leitstelle unter Anwendungen die Anwendung "Übersetzer (Browser)" anlegen, mit den Rechten <code>text</code> und <code>uebersetzen</code> und der Zone <code>heim</code>. Eine Kette braucht die Anwendung nicht: das Modell wählt die Erweiterung und nennt es bei jeder Anfrage. Den Schlüssel der Anwendung kopieren.</p>
 
       <h3>Schritt 2: Einstellungen</h3>
       <p>In den <a href="#" class="open-options">Einstellungen</a> den Abschnitt "Leitstelle" anklicken (er ist dann aktiv) und eintragen:</p>
@@ -89,10 +89,10 @@
         </div>
         <div class="setting-row">
           <span class="setting-label">Modell</span>
-          <code>Kette der Leitstelle (empfohlen)</code>
+          <code>qwen3-next-80b (Vorgabe)</code>
         </div>
       </div>
-      <p>"Verbindung prüfen" fragt die Leitstelle nach den erlaubten Modellen (<code>GET /v1/models</code>, lädt kein Modell) und füllt die Modellwahl. Der Schlüssel bleibt nur in diesem Browser und wird nicht synchronisiert.</p>
+      <p>"Verbindung prüfen" fragt die Leitstelle nach den erlaubten Modellen (<code>GET /v1/models</code>, lädt kein Modell) und füllt die Modellwahl. Die Leitstelle wählt nie selbst ein Modell; eine Anfrage ohne Modell lehnt sie ab. Der Schlüssel bleibt nur in diesem Browser und wird nicht synchronisiert.</p>
 
       <h3>Warten statt Fehler</h3>
       <p>Ist die Leitstelle ausgelastet oder schläft der Rechner mit dem Modell, meldet die Leitstelle das mit einer Wartezeit. Die Erweiterung wartet dann geduldig, zeigt den Grund in der Seite, im Side Panel und am Symbol der Erweiterung und versucht es danach erneut. Der Stopp-Knopf der Seitenübersetzung bricht das Warten ab.</p>

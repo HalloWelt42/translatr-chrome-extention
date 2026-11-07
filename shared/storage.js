@@ -18,7 +18,7 @@
 
       // Leitstelle (Schlüssel nur in chrome.storage.local)
       leitstelleUrl: SWT.Providers.LEITSTELLE_DEFAULT_URL,
-      leitstelleModel: '',
+      leitstelleModel: SWT.Providers.LEITSTELLE_DEFAULT_MODEL,
 
       // LM Studio
       lmStudioUrl: '',

@@ -57,8 +57,7 @@ async function loadSettings() {
     setVal('leitstelleKey', leitstelleKey || '');
     const leitstelleModelEl = document.getElementById('leitstelleModel');
     if (leitstelleModelEl) {
-      setModelSelectOptions(leitstelleModelEl, settings.leitstelleModel ? [settings.leitstelleModel] : []);
-      leitstelleModelEl.value = settings.leitstelleModel || '';
+      setModelSelectOptions(leitstelleModelEl, [], SWT.Providers.leitstelleModel(settings));
     }
 
     // LibreTranslate Werte
@@ -369,13 +368,14 @@ async function saveLeitstelleKey() {
   }
 }
 
-/** Optionen der Modellwahl: erste Option bleibt "Kette der Leitstelle" */
-function setModelSelectOptions(select, models) {
-  const chain = select.options[0];
-  select.replaceChildren(chain);
-  for (const id of models) {
-    select.appendChild(new Option(id.split('/').pop(), id));
-  }
+/**
+ * Optionen der Modellwahl für die Leitstelle: das gewählte Modell und die erlaubten aus "Verbindung prüfen".
+ * Das gewählte bleibt sichtbar und ausgewählt, auch wenn die Leitstelle es (noch) nicht nennt.
+ */
+function setModelSelectOptions(select, models, chosen) {
+  const ids = [...new Set([chosen, ...models])];
+  select.replaceChildren(...ids.map(id => new Option(id.split('/').pop(), id)));
+  select.value = chosen;
 }
 
 /**
@@ -401,9 +401,7 @@ async function checkLeitstelle(silent) {
     .catch(e => ({ success: false, error: e.message }));
 
   if (result.success) {
-    const chosen = select.value;
-    setModelSelectOptions(select, result.models);
-    select.value = result.models.includes(chosen) ? chosen : '';
+    setModelSelectOptions(select, result.models, select.value || SWT.Providers.LEITSTELLE_DEFAULT_MODEL);
     if (!silent) showTestResult(resultEl, true, chrome.i18n.getMessage('msgLeitstelleConnected', [String(result.models.length)]));
   } else if (!silent) {
     showTestResult(resultEl, false, result.error);
@@ -449,7 +447,7 @@ async function saveSettings() {
 
       // Leitstelle (ohne Schlüssel: der liegt nur in chrome.storage.local)
       leitstelleUrl: getVal('leitstelleUrl', '').trim(),
-      leitstelleModel: getVal('leitstelleModel', ''),
+      leitstelleModel: getVal('leitstelleModel', '') || SWT.Providers.LEITSTELLE_DEFAULT_MODEL,
       
       // LibreTranslate
       serviceUrl: getVal('serviceUrl', '').trim(),

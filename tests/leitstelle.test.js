@@ -1,6 +1,7 @@
 /**
  * Leitstelle-Anbieter gegen eine nachgestellte Fassade:
- * Erfolg, 429 mit Warten, 503 Rechner schläft, falscher Schlüssel, fehlende Kette, Abbruch
+ * Erfolg, Modell immer mitgeschickt, 429 mit Warten, 503 Rechner schläft, falscher Schlüssel,
+ * unbekanntes oder fehlendes Modell, Abbruch
  */
 
 const { createChromeMock } = require('./chrome-mock');
@@ -56,7 +57,7 @@ describe('Leitstelle-Anbieter', () => {
     };
   });
 
-  test('Erfolg: Bearer-Schlüssel, Adresse normalisiert, ohne Modell (Kette der Leitstelle)', async () => {
+  test('Erfolg: Bearer-Schlüssel, Adresse normalisiert, ohne Wahl die Vorgabe als Modell', async () => {
     fetchMock.mockResolvedValueOnce(completion({ translation: 'Hallo Welt' }));
 
     const result = await provider.translate('Hello world', 'en', 'de', settings);
@@ -67,14 +68,21 @@ describe('Leitstelle-Anbieter', () => {
     expect(init.headers.Authorization).toBe(`Bearer ${KEY}`);
     expect(init.headers['X-Leitstelle-Titel']).toBe('%C3%9Cbersetzung%20im%20Browser');
     const body = JSON.parse(init.body);
-    expect(body.model).toBeUndefined();
+    expect(body.model).toBe('qwen/qwen3-next-80b');
     expect(body.messages[1].content).toBe('Hello world');
     expect(waits).toEqual([]);
   });
 
   test('Gewähltes Modell wird mitgeschickt', async () => {
     fetchMock.mockResolvedValueOnce(completion({ translation: 'Hallo' }));
-    await provider.translate('Hello', 'en', 'de', { ...settings, leitstelleModel: 'qwen/qwen3-next-80b' });
+    await provider.translate('Hello', 'en', 'de', { ...settings, leitstelleModel: ' glm-4.7-flash-mlx ' });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).model).toBe('glm-4.7-flash-mlx');
+  });
+
+  test('Seitenübersetzung (Batch) nennt das Modell ebenso', async () => {
+    fetchMock.mockResolvedValueOnce(completion({ items: [{ original: 'Hi', translation: 'Hallo' }] }));
+    const body = provider.batchBody('Prompt', ['Hi'], 2000, settings);
+    await provider.complete(body, settings);
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).model).toBe('qwen/qwen3-next-80b');
   });
 
@@ -130,10 +138,17 @@ describe('Leitstelle-Anbieter', () => {
     expect(result.error).not.toContain(KEY);
   });
 
-  test('404 kein_modell: Hinweis auf fehlende Kette', async () => {
-    fetchMock.mockResolvedValue(leitstelleError(404, 'kein_modell', 'keine Kette'));
+  test('404 kein_modell: nennt das unbekannte Modell', async () => {
+    fetchMock.mockResolvedValue(leitstelleError(404, 'kein_modell', 'unbekanntes Modell'));
+    const result = await provider.translate('Hello', 'en', 'de', { ...settings, leitstelleModel: 'weg/modell' });
+    expect(result).toMatchObject({ success: false, fatal: true, error: 'errLeitstelleUnknownModel|weg/modell' });
+  });
+
+  test('400 modell_fehlt: Hinweis, ein Modell zu wählen', async () => {
+    fetchMock.mockResolvedValue(leitstelleError(400, 'modell_fehlt', 'Modell angeben'));
     const result = await provider.translate('Hello', 'en', 'de', settings);
-    expect(result).toMatchObject({ success: false, fatal: true, error: 'errLeitstelleNoChain' });
+    expect(result).toMatchObject({ success: false, fatal: true, error: 'errLeitstelleNoModel' });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   test('Ohne Schlüssel: keine Anfrage, klare Meldung', async () => {
@@ -191,7 +206,10 @@ describe('Übersetzungswege', () => {
     expect(run('SWT.Providers.isLlm("leitstelle")')).toBe(true);
     expect(run('SWT.Providers.isLlm("lmstudio")')).toBe(true);
     expect(run('SWT.Providers.isLlm("libretranslate")')).toBe(false);
-    expect(run('SWT.Providers.translatorId({ apiType: "leitstelle" })')).toBe('leitstelle:kette');
+    expect(run('SWT.Providers.LEITSTELLE_DEFAULT_MODEL')).toBe('qwen/qwen3-next-80b');
+    expect(run('SWT.Providers.leitstelleModel({ leitstelleModel: "  " })')).toBe('qwen/qwen3-next-80b');
+    expect(run('SWT.Providers.leitstelleModel({ leitstelleModel: "glm-4.7-flash-mlx" })')).toBe('glm-4.7-flash-mlx');
+    expect(run('SWT.Providers.translatorId({ apiType: "leitstelle" })')).toBe('leitstelle:qwen/qwen3-next-80b');
   });
 
   test('LM Studio direkt: ohne Modell kein Aufruf', async () => {

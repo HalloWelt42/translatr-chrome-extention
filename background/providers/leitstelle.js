@@ -3,7 +3,8 @@
  *
  * Die eigene Leitstelle vermittelt zu den Sprachmodellen über ihre Fassade im OpenAI-Format:
  * - Adresse: Basis der Leitstelle (mit oder ohne /v1), Kopf Authorization: Bearer <Schlüssel>
- * - Modell: leer, dann wählt die Leitstelle über die Kette der Anwendung; sonst ein erlaubtes Modell
+ * - Modell: jede Anfrage nennt es (Einstellung, sonst die Vorgabe aus SWT.Providers); die Leitstelle
+ *   wählt keines selbst und lehnt eine Anfrage ohne Modell mit 400 modell_fehlt ab
  * - Der Schlüssel liegt nur in chrome.storage.local (nie in sync, nie in Meldungen)
  * - 429 und 503 (ausgelastet, Halt, Rechner schläft, Dienst weg) sind kein Fehler: geduldig nach
  *   Retry-After erneut versuchen und den Wartestand melden, bis die Leitstelle antwortet oder
@@ -76,8 +77,8 @@ const LeitstelleTransport = {
     if (!key) throw this.fatal(chrome.i18n.getMessage('errLeitstelleNoKey'));
 
     const base = this.baseUrl(settings.leitstelleUrl);
-    const model = (settings.leitstelleModel || '').trim();
-    const payload = JSON.stringify(model ? { model, ...body } : body);
+    const model = SWT.Providers.leitstelleModel(settings);
+    const payload = JSON.stringify({ ...body, model });
     const signal = this._abort.signal;
     let waited = false;
 
@@ -97,7 +98,7 @@ const LeitstelleTransport = {
 
         const error = await this.readError(response);
         const wait = this.waitInfo(response, error);
-        if (!wait) throw this.toError(response.status, error);
+        if (!wait) throw this.toError(response.status, error, model);
 
         waited = true;
         await this.waitAndReport(wait, signal);
@@ -168,10 +169,11 @@ const LeitstelleTransport = {
     if (this._waiting === 0) this.onWait(null);
   },
 
-  toError(status, error) {
+  toError(status, error, model = '') {
     if (status === 401) return this.fatal(chrome.i18n.getMessage('errLeitstelleKey'));
     if (status === 403) return this.fatal(chrome.i18n.getMessage('errLeitstelleForbidden', [error.message || '']));
-    if (status === 404 && error.code === 'kein_modell') return this.fatal(chrome.i18n.getMessage('errLeitstelleNoChain'));
+    if (status === 404 && error.code === 'kein_modell') return this.fatal(chrome.i18n.getMessage('errLeitstelleUnknownModel', [model]));
+    if (status === 400 && error.code === 'modell_fehlt') return this.fatal(chrome.i18n.getMessage('errLeitstelleNoModel'));
     return new Error(chrome.i18n.getMessage('errLeitstelleFailed', [String(status), error.message || '']));
   },
 

@@ -4,8 +4,8 @@
  *   node tests/smoke/leitstelle-rauchtest.js [adresse] [modell]
  *
  * Schlüssel aus ~/.config/uebersetzer/leitstelle-schluessel (oder LEITSTELLE_SCHLUESSEL_DATEI).
- * Der Schlüssel wird nie ausgegeben. Ohne Modell wählt die Leitstelle über die Kette der Anwendung;
- * ist keine Kette eingerichtet, versucht der Test es zusätzlich mit dem angegebenen Modell.
+ * Der Schlüssel wird nie ausgegeben. Ohne Angabe nennt der Anbieter-Code die Vorgabe der Erweiterung
+ * (SWT.Providers.LEITSTELLE_DEFAULT_MODEL); die Leitstelle wählt nie selbst ein Modell.
  */
 
 const fs = require('fs');
@@ -27,7 +27,7 @@ function leitstelleAdresse() {
   }
 }
 const ADDRESS = leitstelleAdresse();
-const FALLBACK_MODEL = process.argv[3] || 'qwen/qwen3-next-80b';
+const MODEL = process.argv[3] || '';
 const SENTENCE = 'The weather is lovely today, so we are going for a walk in the park.';
 
 function chromeWithKey(key) {
@@ -49,14 +49,10 @@ async function main() {
   console.log('Verbindung prüfen:', check.success ? `ok, ${check.models.length} Modelle erlaubt` : check.error);
   if (!check.success) process.exit(1);
 
-  const settings = { apiType: 'leitstelle', leitstelleUrl: ADDRESS, leitstelleModel: '' };
+  const settings = { apiType: 'leitstelle', leitstelleUrl: ADDRESS, leitstelleModel: MODEL };
+  console.log('Modell:', run('SWT.Providers').leitstelleModel(settings));
   const started = Date.now();
-  let result = await provider.translate(SENTENCE, 'en', 'de', settings);
-  if (!result.success && result.error === 'errLeitstelleNoChain') {
-    console.log('Keine Kette für Text eingerichtet; zweiter Versuch mit Modell', FALLBACK_MODEL);
-    settings.leitstelleModel = FALLBACK_MODEL;
-    result = await provider.translate(SENTENCE, 'en', 'de', settings);
-  }
+  const result = await provider.translate(SENTENCE, 'en', 'de', settings);
 
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
   if (!result.success) {

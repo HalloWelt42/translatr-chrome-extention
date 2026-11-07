@@ -5,6 +5,9 @@
  * - leitstelle: Vorgabe, die eigene Leitstelle vermittelt zu den Sprachmodellen
  * - lmstudio, libretranslate: Alternativen ohne eigene Leitstelle
  *
+ * Das Modell wählt immer die Erweiterung, nie die Leitstelle: jede Anfrage an die Leitstelle nennt es
+ * (Einstellung leitstelleModel, sonst LEITSTELLE_DEFAULT_MODEL).
+ *
  * Wartet die Leitstelle (ausgelastet, Rechner schläft), legt der Service Worker den
  * Wartestand unter WAIT_KEY in chrome.storage.local ab; jede Oberfläche hört mit onWait zu.
  */
@@ -18,6 +21,8 @@
     WAIT_KEY: 'providerWait',
     // Ohne Vorgabe: die Adresse der eigenen Leitstelle steht in den Einstellungen (mit oder ohne /v1)
     LEITSTELLE_DEFAULT_URL: '',
+    // Modell für die Leitstelle, solange in den Einstellungen keines gewählt ist
+    LEITSTELLE_DEFAULT_MODEL: 'qwen/qwen3-next-80b',
 
     LABEL_KEYS: {
       leitstelle: 'providerLeitstelle',
@@ -40,10 +45,15 @@
       return (key && chrome.i18n.getMessage(key)) || this.current(apiType);
     },
 
+    /** Modell, das die Erweiterung der Leitstelle nennt: die Wahl in den Einstellungen, sonst die Vorgabe */
+    leitstelleModel(settings) {
+      return (settings?.leitstelleModel || '').trim() || this.LEITSTELLE_DEFAULT_MODEL;
+    },
+
     /** Kennung des Übersetzers für den Zwischenspeicher (Weg und Modell) */
     translatorId(settings) {
       const apiType = this.current(settings.apiType);
-      if (apiType === 'leitstelle') return `leitstelle:${settings.leitstelleModel || 'kette'}`;
+      if (apiType === 'leitstelle') return `leitstelle:${this.leitstelleModel(settings)}`;
       if (apiType === 'lmstudio' && settings.lmStudioModel) return `lmstudio:${settings.lmStudioModel}`;
       return apiType;
     },

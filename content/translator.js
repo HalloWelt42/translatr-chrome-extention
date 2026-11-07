@@ -879,7 +879,9 @@ class SmartTranslator {
       'sourceLang', 'targetLang'
     ]);
     this.settings.apiType = SWT.Providers.current(apiSettings.apiType);
-    const modelName = this.settings.apiType === 'leitstelle' ? apiSettings.leitstelleModel : apiSettings.lmStudioModel;
+    const modelName = this.settings.apiType === 'leitstelle'
+      ? SWT.Providers.leitstelleModel(apiSettings)
+      : apiSettings.lmStudioModel;
     this.settings.lmStudioContext = apiSettings.lmStudioContext || 'general';
     this.settings.useCacheFirst = mode === 'continue' ? true : apiSettings.useCacheFirst !== false;
 
