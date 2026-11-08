@@ -22,7 +22,7 @@ function leitstelleAdresse() {
   try {
     return require('child_process').execFileSync('handbuch', ['ziel', 'leitstelle', 'adresse'], { encoding: 'utf8' }).trim();
   } catch {
-    console.error('Adresse der Leitstelle fehlt: node tests/smoke/leitstelle-rauchtest.js http://<leitstelle>:8530');
+    console.error('Adresse der Leitstelle fehlt: node tests/smoke/leitstelle-rauchtest.js https://<leitstelle>:8531');
     process.exit(2);
   }
 }
