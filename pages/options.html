@@ -45,7 +45,7 @@
           <div class="form-group">
             <label for="leitstelleModel" data-i18n="optModel">Modell</label>
             <select id="leitstelleModel"></select>
-            <small class="form-hint" data-i18n="optLeitstelleModelHint">Dieses Modell nennt die Erweiterung bei jeder Anfrage, die Leitstelle wählt keines selbst. Die Liste der erlaubten Modelle füllt "Verbindung prüfen".</small>
+            <small class="form-hint" data-i18n="optLeitstelleModelHint">Übersetzt einzelne Begriffe mit Alternativen. Seiten und längere Texte übersetzt der gemeinsame Übersetzer mit seinem eigenen Modell. Die Liste füllt "Verbindung prüfen".</small>
           </div>
           <div class="test-connection">
             <button class="btn btn-secondary" id="testLeitstelle" data-i18n="btnCheckConnection">Verbindung prüfen</button>
@@ -85,7 +85,7 @@
           <div class="form-group">
             <label for="serviceUrl" data-i18n="optServerUrl">Server-URL</label>
             <input type="url" id="serviceUrl" placeholder="https://translate.max">
-            <small class="form-hint" data-i18n="optLibreUrlHint">Basis-URL ohne /translate -- z.B. https://translate.max oder http://localhost:5000</small>
+            <small class="form-hint" data-i18n="optLibreUrlHint">Basis-URL ohne /translate - z.B. https://translate.max oder http://localhost:5000</small>
           </div>
           <div class="form-group">
             <label for="apiKey" data-i18n="optApiKeyLabel">API-Key (optional)</label>
@@ -165,7 +165,7 @@ HTTP 500: Server-Fehler</code></pre>
           <div class="form-group">
             <label for="lmStudioUrl" data-i18n="optServerUrl">Server-URL</label>
             <input type="url" id="lmStudioUrl" placeholder="http://192.168.1.30:1234">
-            <small class="form-hint" data-i18n="optLmUrlHint">IP und Port des LM Studio Servers -- z.B. http://192.168.1.30:1234 oder http://localhost:1234</small>
+            <small class="form-hint" data-i18n="optLmUrlHint">IP und Port des LM Studio Servers - z.B. http://192.168.1.30:1234 oder http://localhost:1234</small>
           </div>
           <div class="form-group">
             <label for="lmStudioModel" data-i18n="optModel">Modell</label>
@@ -200,7 +200,7 @@ HTTP 500: Server-Fehler</code></pre>
             <dt>CORS</dt>
             <dd data-i18n="optLmCorsDoc">In LM Studio unter Einstellungen "Enable CORS" aktivieren, sonst blockiert der Browser die Anfragen.</dd>
             <dt data-i18n="optSpecializedContexts">Fachkontexte</dt>
-            <dd data-i18n="optLmContextsDoc">Kfz, Technik/IT, Medizin, Recht -- wählbar im Side Panel. Beeinflusst die Terminologie der Übersetzung.</dd>
+            <dd data-i18n="optLmContextsDoc">Kfz, Technik/IT, Medizin, Recht - wählbar im Side Panel. Beeinflusst die Terminologie der Übersetzung.</dd>
           </dl>
           <details class="api-details">
             <summary data-i18n="optSystemPrompts">System-Prompts je Fachkontext</summary>
@@ -305,7 +305,7 @@ Antwort als JSON mit optionalem context_notes Feld</code></pre>
               <input type="text" id="languagesLMName" data-i18n-placeholder="optLangNamePlaceholder" placeholder="Name (z.B. Hindi)" class="lang-name-input">
               <button type="button" class="btn btn-secondary btn-sm" id="languagesLMAdd">+</button>
             </div>
-            <small class="form-hint" data-i18n="optLmLanguagesHint">LLMs können prinzipiell jede Sprache -- hier die Auswahlliste konfigurieren</small>
+            <small class="form-hint" data-i18n="optLmLanguagesHint">LLMs können prinzipiell jede Sprache - hier die Auswahlliste konfigurieren</small>
           </div>
         </div>
         <div class="section-docs">
@@ -315,41 +315,47 @@ Antwort als JSON mit optionalem context_notes Feld</code></pre>
     </section>
 
     <!-- ================================================================ -->
-    <!-- SECTION: Batch-Verarbeitung -->
+    <!-- SECTION: Seite übersetzen -->
     <!-- ================================================================ -->
     <section class="settings-section">
       <div class="section-header">
-        <span data-swt-icon="copyAll"></span>
-        <h2 data-i18n="optBatchTitle">Batch-Verarbeitung</h2>
+        <span data-swt-icon="document"></span>
+        <h2 data-i18n="btnTranslatePage">Seite übersetzen</h2>
       </div>
       <div class="section-body">
         <div class="section-settings">
-          <div class="form-group">
-            <label for="pageBatchSize" data-i18n="optBatchSize">Batch-Größe</label>
-            <input type="range" id="pageBatchSize" min="1" max="50" value="20">
-            <div class="range-value"><span id="pageBatchSizeValue">20</span> <span data-i18n="optTexts">Texte</span></div>
-            <small class="form-hint" data-i18n="optBatchSizeHint">Texte pro API-Aufruf -- höher = schneller, aber mehr Speicher</small>
+          <div class="toggle-group">
+            <div class="toggle-info">
+              <div class="label" data-i18n="spToggleWholePage">Ganze Seite</div>
+              <small class="form-hint" data-i18n="optWholePageHint">Alles sofort statt beim Blättern</small>
+            </div>
+            <label class="toggle">
+              <input type="checkbox" id="wholePage">
+              <span class="toggle-slider"></span>
+            </label>
           </div>
           <div class="toggle-group">
             <div class="toggle-info">
-              <div class="label" data-i18n="optCacheFirst">Cache zuerst prüfen</div>
-              <small class="form-hint" data-i18n="optCacheFirstHint">Bereits übersetzte Texte aus dem Cache laden statt erneut zu übersetzen</small>
+              <div class="label" data-i18n="optAutoLoad">Cache beim Öffnen laden</div>
+              <small class="form-hint" data-i18n="optAutoLoadHint">Schon Übersetztes erscheint ohne Klick</small>
             </div>
             <label class="toggle">
-              <input type="checkbox" id="useCacheFirst" checked>
+              <input type="checkbox" id="autoLoadCache">
               <span class="toggle-slider"></span>
             </label>
+          </div>
+          <div class="form-group">
+            <label for="followMode" data-i18n="spFollow">Beim Weiterklicken</label>
+            <select id="followMode">
+              <option value="auto" data-i18n="followAuto">weiter übersetzen</option>
+              <option value="cache" data-i18n="followCache">nur aus dem Cache</option>
+              <option value="off" data-i18n="followOff">aufhören</option>
+            </select>
           </div>
         </div>
         <div class="section-docs">
           <h4 data-i18n="optPageTranslationTitle">Seitenübersetzung</h4>
-          <p data-i18n="optPageTranslationDesc">Steuert wie Texte bei der Ganzseitenübersetzung verarbeitet werden.</p>
-          <dl>
-            <dt data-i18n="optBatchSize">Batch-Größe</dt>
-            <dd data-i18n="optBatchSizeDoc">Anzahl Texte pro API-Aufruf. Höher = schneller, aber mehr Speicherverbrauch. Standard: 20</dd>
-            <dt data-i18n="optCacheFirstShort">Cache zuerst</dt>
-            <dd data-i18n="optCacheFirstDoc">Bereits übersetzte Texte aus dem Cache laden statt erneut zu übersetzen. Spart API-Aufrufe und beschleunigt wiederholte Übersetzungen</dd>
-          </dl>
+          <p data-i18n="optPageTranslationDesc">Übersetzt wird, was zu sehen ist, und beim Blättern das Nächste. Was schon im Cache steht, erscheint sofort.</p>
         </div>
       </div>
     </section>
@@ -387,7 +393,7 @@ Antwort als JSON mit optionalem context_notes Feld</code></pre>
           <div class="toggle-group">
             <div class="toggle-info">
               <div class="label" data-i18n="optShowAlternatives">Alternativen anzeigen</div>
-              <small class="form-hint" data-i18n="optShowAlternativesHint">Alternative Übersetzungsvorschläge -- bei LibreTranslate und LM Studio</small>
+              <small class="form-hint" data-i18n="optShowAlternativesHint">Alternative Übersetzungsvorschläge - bei LibreTranslate und LM Studio</small>
             </div>
             <label class="toggle">
               <input type="checkbox" id="showAlternatives" checked>
@@ -403,7 +409,7 @@ Antwort als JSON mit optionalem context_notes Feld</code></pre>
             <dt data-i18n="optTts">Text-to-Speech</dt>
             <dd data-i18n="optTtsDoc">Vorlesefunktion für Übersetzungen. Nutzt die Sprachsynthese des Browsers</dd>
             <dt data-i18n="optAlternativesShort">Alternativen</dt>
-            <dd data-i18n="optAlternativesDoc">Zeigt alternative Übersetzungsvorschläge an. Nur bei LM Studio verfügbar -- LibreTranslate liefert keine Alternativen</dd>
+            <dd data-i18n="optAlternativesDoc">Zeigt alternative Übersetzungsvorschläge an. Nur bei LM Studio verfügbar - LibreTranslate liefert keine Alternativen</dd>
           </dl>
         </div>
       </div>
@@ -439,16 +445,6 @@ Antwort als JSON mit optionalem context_notes Feld</code></pre>
               <span class="toggle-slider"></span>
             </label>
           </div>
-          <div class="toggle-group">
-            <div class="toggle-info">
-              <div class="label" data-i18n="optFixSpacing">Inline-Abstände korrigieren</div>
-              <small class="form-hint" data-i18n="optFixSpacingHint">Leerzeichen zwischen angrenzenden Inline-Tags (bold, links) einfügen</small>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="fixInlineSpacing" checked>
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
         </div>
         <div class="section-docs">
           <h4 data-i18n="optFilterDocTitle">Übersetzungsfilter</h4>
@@ -458,15 +454,13 @@ Antwort als JSON mit optionalem context_notes Feld</code></pre>
             <dd data-i18n="optCodeBlocksDoc">Elemente wie &lt;code&gt;, &lt;pre&gt;, &lt;kbd&gt; und &lt;samp&gt; nicht übersetzen. Verhindert Fehler in Code-Beispielen</dd>
             <dt data-i18n="optQuotesShort">Zitate</dt>
             <dd data-i18n="optQuotesDoc">&lt;blockquote&gt;-Elemente beibehalten. Sinnvoll wenn Originalzitate erhalten bleiben sollen</dd>
-            <dt data-i18n="optInlineSpacingShort">Inline-Abstände</dt>
-            <dd data-i18n="optInlineSpacingDoc">Fügt automatisch Leerzeichen ein wenn Inline-Tags (bold, italic, links) direkt aneinandergrenzen</dd>
           </dl>
         </div>
       </div>
     </section>
 
     <!-- ================================================================ -->
-    <!-- SECTION: Cache-Server -->
+    <!-- SECTION: Cache -->
     <!-- ================================================================ -->
     <section class="settings-section">
       <div class="section-header">
@@ -475,139 +469,17 @@ Antwort als JSON mit optionalem context_notes Feld</code></pre>
       </div>
       <div class="section-body">
         <div class="section-settings">
-          <div class="toggle-group">
-            <div class="toggle-info">
-              <div class="label" data-i18n="optCacheTitle">Übersetzungs-Cache</div>
-              <small class="form-hint" data-i18n="optCacheHint">Übersetzungen zwischenspeichern -- lokal, auf einem Server, oder beides</small>
-            </div>
-            <label class="toggle">
-              <input type="checkbox" id="cacheServerEnabled">
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-
-          <div id="cacheserver-settings">
-            <div class="form-group">
-              <label for="cacheServerMode" data-i18n="optCacheMode">Cache-Modus</label>
-              <select id="cacheServerMode">
-                <option value="local-only" data-i18n="optCacheModeLocalOnly">Nur Browsercache (kein Server nötig)</option>
-                <option value="server-only" data-i18n="optCacheModeServerOnly">Nur Server (kein Browsercache)</option>
-                <option value="local-first" data-i18n="optCacheModeLocalFirst">Browsercache bevorzugt, Server als Fallback</option>
-                <option value="server-first" data-i18n="optCacheModeServerFirst">Server bevorzugt, Browsercache als Fallback</option>
-              </select>
-              <small class="form-hint" data-i18n="optCacheModeHint">Browsercache = im Browser gespeichert. Server = zentral, geräteübergreifend verfügbar</small>
-            </div>
-            <div id="cacheServerFields">
-              <div class="form-group">
-                <label for="cacheServerUrl" data-i18n="optCacheServerUrl">Cache Server URL</label>
-                <input type="url" id="cacheServerUrl" placeholder="http://192.168.1.20:8083">
-                <small class="form-hint" data-i18n="optCacheServerUrlHint">Adresse des SWT Cache Servers -- z.B. http://192.168.1.20:8083 oder http://localhost:8083</small>
-              </div>
-              <div class="form-group">
-                <label for="cacheServerTimeout" data-i18n="optTimeout">Timeout (ms)</label>
-                <input type="number" id="cacheServerTimeout" min="1000" max="30000" step="500" value="5000">
-                <small class="form-hint" data-i18n="optTimeoutHint">Standard: 5000ms -- bei langsamer Verbindung auf 10000+ erhöhen</small>
-              </div>
-              <div class="test-connection">
-                <button class="btn btn-secondary" id="testCacheServer">
-                  <span data-swt-icon="sync"></span>
-                  <span data-i18n="btnTestConnection">Verbindung testen</span>
-                </button>
-                <span class="test-result hidden" id="cacheServerTestResult"></span>
-              </div>
-            </div>
-            <!-- autoLoadCache: Steuerung nur im Sidepanel-Toggle -->
-            <div class="cache-server-stats hidden" id="cacheServerStats">
-              <div class="stats-mini">
-                <div class="stat-item">
-                  <span class="stat-value" id="cacheServerTotal">0</span>
-                  <span class="stat-label" data-i18n="optTranslations">Übersetzungen</span>
-                </div>
-                <div class="stat-item">
-                  <span class="stat-value" id="cacheServerSize">0</span>
-                  <span class="stat-label">MB</span>
-                </div>
-              </div>
-            </div>
+          <div class="test-connection">
+            <button class="btn btn-secondary" id="testMemory">
+              <span data-swt-icon="sync"></span>
+              <span data-i18n="btnCheckConnection">Verbindung prüfen</span>
+            </button>
+            <span class="test-result hidden" id="memoryTestResult"></span>
           </div>
         </div>
         <div class="section-docs">
-          <h4 data-i18n="optCacheServerTitle">SWT Cache Server</h4>
-          <p data-i18n="optCacheServerDesc">Zentraler Übersetzungs-Cache auf Basis von Python/FastAPI. Speichert alle Übersetzungen serverseitig und macht sie geräteübergreifend verfügbar.</p>
-          <dl>
-            <dt data-i18n="optFunctionality">Funktionsweise</dt>
-            <dd data-i18n="optCacheFunctionalityDoc">Übersetzungen werden per SHA-256-Hash der Domain zugeordnet und als Dateien gespeichert. Kein separater Index nötig</dd>
-            <dt data-i18n="optCacheMode">Cache-Modus</dt>
-            <dd data-i18n="optCacheModeDoc">Bestimmt die Reihenfolge der Abfrage: Server/Lokal/Beides. Bei "Nur Server" wird kein LocalStorage verwendet</dd>
-            <dt data-i18n="optAutoLoadShort">Auto-Laden</dt>
-            <dd data-i18n="optAutoLoadDoc">Wendet beim Seitenaufruf automatisch vorhandene Cache-Übersetzungen an, ohne manuellen Klick</dd>
-            <dt>Timeout</dt>
-            <dd data-i18n="optTimeoutDoc">Maximale Wartezeit für Server-Antworten. Bei Überschreitung wird der Fallback-Modus genutzt</dd>
-          </dl>
-          <details class="api-details">
-            <summary data-i18n="optApiReference">API-Referenz</summary>
-            <div class="api-ref">
-              <h5>POST /cache/bulk -- <span data-i18n="optSave">Speichern</span></h5>
-              <pre><code>{
-  "url_hash": "a1b2c3d4e5f6",
-  "items": {
-    "hash1": ["original_b64", "translated_b64"],
-    "hash2": ["...", "..."]
-  }
-}</code></pre>
-              <h5>POST /cache/get -- <span data-i18n="optRetrieve">Abrufen</span></h5>
-              <pre><code>{
-  "url_hash": "a1b2c3d4e5f6",
-  "hashes": ["hash1", "hash2"]
-}</code></pre>
-              <h5 data-i18n="optMoreEndpoints">Weitere Endpunkte</h5>
-              <div class="api-endpoint-list">
-                <div class="api-endpoint">
-                  <span class="method get">GET</span>
-                  <code>/cache/url/{hash}</code>
-                  <span data-i18n="optStatsPerDomain">Stats pro Domain</span>
-                </div>
-                <div class="api-endpoint">
-                  <span class="method get">GET</span>
-                  <code>/cache/url/{hash}/all</code>
-                  <span data-i18n="optAllEntries">Alle Einträge</span>
-                </div>
-                <div class="api-endpoint">
-                  <span class="method delete">DEL</span>
-                  <code>/cache/url/{hash}</code>
-                  <span data-i18n="optDeleteDomain">Domain löschen</span>
-                </div>
-                <div class="api-endpoint">
-                  <span class="method get">GET</span>
-                  <code>/cache/urls</code>
-                  <span data-i18n="optAllDomains">Alle Domains</span>
-                </div>
-                <div class="api-endpoint">
-                  <span class="method get">GET</span>
-                  <code>/stats</code>
-                  <span data-i18n="optOverallStats">Gesamtstatistik</span>
-                </div>
-                <div class="api-endpoint">
-                  <span class="method get">GET</span>
-                  <code>/health</code>
-                  <span>Health-Check</span>
-                </div>
-              </div>
-              <h5 data-i18n="optHashCalculation">Hash-Berechnung</h5>
-              <pre><code>url_hash (12 Zeichen, Ordnername):
-  SHA256(hostname ohne www)[:12]
-  z.B. "svelte.dev" → "a1b2c3d4e5f6"
-  "www.github.com" → sha256("github.com")[:12]
-  Nicht-Standard-Port bleibt: "localhost:3000"
-
-trans_hash (64 Zeichen, Dateiname):
-  SHA256(origin + pathname + text + ":langPair")
-  z.B. SHA256("https://svelte.dev/docs"
-    + "Hello world" + ":en:de")
-
-Fallback bei HTTP: djb2-Hash (kein crypto.subtle)</code></pre>
-            </div>
-          </details>
+          <h4 data-i18n="optCacheTitle">Übersetzungs-Cache</h4>
+          <p data-i18n="optCacheDoc">Mit der Leitstelle liegt der Cache beim gemeinsamen Übersetzer und gilt für alle Geräte. Mit den anderen Wegen liegt er in diesem Browser. Ansehen und löschen geht in der Seitenleiste.</p>
         </div>
       </div>
     </section>
@@ -621,7 +493,7 @@ Fallback bei HTTP: djb2-Hash (kein crypto.subtle)</code></pre>
     </div>
 
     <footer>
-      <p>Smart Translator v<span id="appVersion"></span> -- &copy; HalloWelt42</p>
+      <p>Smart Translator v<span id="appVersion"></span> - &copy; HalloWelt42</p>
       <p><a href="https://github.com/LibreTranslate/LibreTranslate" target="_blank">LibreTranslate</a> · <a href="https://lmstudio.ai" target="_blank">LM Studio</a> · <a href="donate.html"><span data-i18n="optSayThanks">Danke sagen</span> &#x2615;</a></p>
     </footer>
   </div>
@@ -631,7 +503,6 @@ Fallback bei HTTP: djb2-Hash (kein crypto.subtle)</code></pre>
   <script src="../shared/storage.js"></script>
   <script src="../shared/utils.js"></script>
   <script src="../shared/toast.js"></script>
-  <script src="../shared/cache-server.js"></script>
   <script src="../shared/icons.js"></script>
   <script src="options.js"></script>
 </body>

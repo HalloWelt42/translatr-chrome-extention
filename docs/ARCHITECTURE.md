@@ -1,138 +1,59 @@
-# Smart Web Translator -- Architektur
+# Smart Translator - Aufbau
 
-## Übersicht
-
-```
-Content Script                    Service Worker                   Cache Server
-(translator.js)                   (service-worker.js)              (FastAPI)
-
-translatePage()                   translateText()
-  findTranslatableTextNodes()       apiType?
-  Batch-Loop (pageBatchSize)          libretranslate --> direkt
-    Promise.all(batch)                lmstudio --> Queue
-      TRANSLATE message   ------->     Buffer/Cache check
-                                       Queue sammeln (50ms/20 Texte)
-                                       batchTranslateWithLMStudio()
-                          <-------   Result + source + tokens
-    wrapWithHoverOriginal()
-                                   CacheServer.bulkStore()  ------->  POST /cache/bulk
-```
-
-## Komponenten
-
-### Content Script (`content/`)
-
-| Datei | Verantwortung |
-|-------|---------------|
-| `translator.js` | SmartTranslator Klasse, translatePage(), Message-Handler |
-| `translator-dom.js` | DOM-Manipulation, findTranslatableTextNodes(), wrapWithHoverOriginal() |
-| `translator-cache.js` | Cache-Check beim Seitenaufruf, Cache-Laden |
-| `translator-ui.js` | UI-Elemente (Selection-Icon, Progress-Overlay, Notifications) |
-| `translator-export.js` | Markdown-Export |
-| `domain-strategies.js` | Domain-spezifische Filter (Wikipedia, GitHub, StackOverflow) |
-
-### Service Worker (`service-worker.js`)
-
-| Bereich | Verantwortung |
-|---------|---------------|
-| Message Handler | `TRANSLATE`, `TRANSLATE_BATCH`, `TRANSLATE_PAGE`, `RETRANSLATE_PAGE`, `RESTORE_PAGE` |
-| `translateText()` | Routing: Cache-Check, Provider-Auswahl, Ergebnis mit source-Feld |
-| `translationQueue` | Queue-basiertes Batching für LM Studio (Buffer, Pending, Batch-Verarbeitung) |
-| `CLEAR_TRANSLATION_BUFFER` | Buffer leeren bei Provider-Wechsel |
-| CacheServer (Background) | Direkte HTTP-Kommunikation mit Cache-Server (vermeidet Mixed Content) |
-
-### Shared (`shared/`)
-
-| Datei | Verantwortung |
-|-------|---------------|
-| `storage.js` | Storage-Abstraktion, Default-Werte |
-| `cache-server.js` | CacheServer API Client (Content Script Seite) |
-| `cache-local.js` | LocalStorage Cache-Backend (SWT.CacheLocal) |
-| `cache-manager.js` | Cache-Orchestrierung nach Modus (local-first, server-first, etc.) |
-| `icons.js` | SVG Icon-Bibliothek (SWT.Icons), FontAwesome Subset |
-| `toast.js` | Toast-Notifications (SWT.Toast) |
-| `utils.js` | Hilfsfunktionen (SWT.Utils) |
-| `api-badge.js` | API-Badge Komponente (SWT.ApiBadge) |
-
-### UI-Seiten (`pages/`, `popup/`)
-
-| Datei | Verantwortung |
-|-------|---------------|
-| `popup/popup.js` | Quick-Translate, Seitenaktionen, Provider-Status |
-| `pages/sidepanel.js` | PageState (Zustandsableitung), ActionRenderer, Pipeline-Ansicht, Cache-Tabs |
-| `pages/options.js` | Provider-Accordion, Verbindungstest, Cache-Einstellungen |
-
-## Datenfluss: Seitenübersetzung
-
-1. User klickt "Seite übersetzen"
-2. Content: `findTranslatableTextNodes()` findet N Text-Nodes (respektiert skipCodeBlocks, skipBlockquotes)
-3. Content: Batch-Loop mit `pageBatchSize` (Default 20)
-4. Pro Batch: `Promise.all()` feuert TRANSLATE-Messages parallel ab
-5. Service Worker: `translateText()` pro Text
-   - Cache-Check (Server/Lokal je nach Modus)
-   - Provider-Routing (LibreTranslate direkt, LM Studio via Queue)
-   - Ergebnis mit `source` (api/cache/buffer) und `tokens`
-6. Content: Ergebnisse in Reihenfolge anwenden via `wrapWithHoverOriginal()`
-7. Nur tatsächlich geänderte Nodes werden in `.swt-translated-text` gewrappt
-8. Service Worker: `CacheServer.bulkStore()` speichert neue Übersetzungen async
-
-## LM Studio Queue
+## Überblick
 
 ```
-translateWithLMStudioQueue(text)
-  1. Buffer-Check (RAM-Cache, Map<bufferKey, translation>)
-  2. Cache-Server-Check (wenn aktiviert und !bypassCache)
-  3. Zur Queue hinzufügen mit Promise
-
-scheduleQueueProcessing()
-  Nach 50ms ODER wenn maxBatchSize erreicht: processTranslationQueue()
-
-processTranslationQueue()
-  1. Snapshot: max 20 Texte aus Queue
-  2. batchTranslateWithLMStudio(texts[])  -- ein LLM-Call
-  3. Promises resolven
-  4. Buffer aktualisieren
-  5. CacheServer.bulkStore() (async)
-  6. Falls noch Items: erneut schedulen
+Webseite                         Hintergrund                       Dienst
+scanner -> page-session   --->   page-port
+   Abschnitte  | connection         |-- translator-service  --->   Leitstelle -> Übersetzer (Cache, KI)
+   einsetzen <-|          <---      |-- browser-translator  --->   LM Studio oder LibreTranslate
+                                          IndexedDB
 ```
 
-Buffer wird bei Provider-Wechsel geleert (`CLEAR_TRANSLATION_BUFFER`).
+Beide Übersetzer im Hintergrund haben dieselbe Schnittstelle: `lookup`, `translate`, `stats`, `sites`, `sources`, `texts`, `preview`, `remove`. Die Webseite und die Seitenleiste wissen nicht, welcher von beiden antwortet.
 
-## PageState (Side Panel)
+## Eine Seite übersetzen
 
-Zustandsableitung aus `GET_PAGE_INFO` Response:
+1. `scanner.js` läuft die Seite ab und fasst Text mit seinen Verweisen und Auszeichnungen zu Abschnitten zusammen. Verweise werden zu Marken (`<x1>Text</x1>`), Unübersetzbares zu `⟦2⟧`. Quelltext, Adressen und Bezeichner bleiben stehen.
+2. `page-session.js` bündelt gleiche Texte und fragt für alle zuerst den Cache (`lookup`).
+3. Was fehlt, geht in kleinen Aufträgen an die KI (`translate`): zuerst das Sichtbare, dann bis zweieinhalb Bildschirme voraus, Menüs nach dem Haupttext. Kleine Aufträge zeigen nach wenigen Sekunden etwas und folgen dem Blättern.
+4. `segment.js` schreibt die Übersetzung in die vorhandenen Textknoten. Es gibt keine Hüllen um den Text: Seiten mit eigenem Aufbau halten Verweise auf ihre Knoten und gingen sonst kaputt.
+5. Passen die Marken einer Übersetzung nicht, wird der Satz einmal in Teilen übersetzt, sonst bleibt das Original.
 
-| Bedingung | Zustand | Continue-Button |
-|-----------|---------|-----------------|
-| `isTranslating` | translating | deaktiviert |
-| `isTranslated` | translated | aktiviert |
-| `translatedCount > 0` oder `remaining > 0` | partial | aktiviert |
-| sonst | idle | deaktiviert |
+Ändert sich die Seite (Weiterklicken ohne Neuladen, Nachladen, aufgeklappte Menüs), liest die Sitzung nur die geänderten Stellen neu.
 
-## Hash-Berechnung
+## Reiner Text
 
-**url_hash** (12 Zeichen, Ordnername auf Server):
-```
-SHA256(hostname ohne www, lowercase)[:12]
-Nicht-Standard-Ports bleiben: "localhost:3000"
-```
+`plain-text.js` erkennt in Textseiten (etwa RFCs) Absätze, Listen, Überschriften und Verzeichnisse. Zeichnungen, Tabellen, Grammatik und Seitenköpfe bleiben stehen. Die Übersetzung wird auf die Breite des Dokuments umbrochen und eingerückt.
 
-**trans_hash** (64 Zeichen, Dateiname auf Server):
-```
-SHA256(origin + pathname + text + ":" + langPair)
-Fallback bei HTTP: djb2-Hash (kein crypto.subtle)
-```
+## Weiterklicken
 
-## Settings (chrome.storage.sync)
+`follow.js` merkt sich je Tab und Website, dass übersetzt wird (`chrome.storage.session`). `followMode` bestimmt, was die nächste Seite tut: `auto` übersetzt weiter, `cache` zeigt nur Vorhandenes, `off` nichts.
 
-| Key | Default | Beschreibung |
-|-----|---------|--------------|
-| `apiType` | `libretranslate` | Aktives Backend |
-| `serviceUrl` | `` | LibreTranslate URL |
-| `lmStudioUrl` | `` | LM Studio URL |
-| `cacheServerEnabled` | `true` | Cache aktiv |
-| `cacheServerMode` | `server-only` | Cache-Modus |
-| `pageBatchSize` | `20` | Texte pro Batch |
-| `useCacheFirst` | `true` | Cache vor API prüfen |
-| `skipCodeBlocks` | `true` | Code-Elemente ausschließen |
-| `skipBlockquotes` | `true` | Zitate ausschließen |
+## Zustand der Seite
+
+`shared/page-state.js` leitet aus der Auskunft der Seite ab, welche Knöpfe in Popup und Seitenleiste frei sind.
+
+| Zustand | Bedeutung |
+|---------|-----------|
+| `unavailable` | Seite antwortet nicht |
+| `idle` | nichts begonnen |
+| `translating` | läuft |
+| `partial` | ein Teil ist übersetzt |
+| `translated` | alles ist übersetzt |
+
+## Löschen
+
+Text, Abschnitt, Seite oder Domain: erst die Vorschau mit den Folgen, dann das Löschen genau dieser Auswahl. Texte, die auch andere Seiten benutzen, bleiben. In der Oberfläche löscht eine Sekunde Halten.
+
+## Einstellungen (`shared/storage.js`)
+
+| Name | Vorgabe | Bedeutung |
+|------|---------|-----------|
+| `apiType` | `leitstelle` | Weg der Übersetzung |
+| `wholePage` | `false` | alles sofort statt beim Blättern |
+| `followMode` | `auto` | Verhalten beim Weiterklicken |
+| `autoLoadCache` | `false` | Vorhandenes beim Öffnen anzeigen |
+| `skipCodeBlocks`, `skipBlockquotes` | `true` | Quelltext, Zitate auslassen |
+
+Der Schlüssel der Leitstelle liegt nur in `chrome.storage.local`.

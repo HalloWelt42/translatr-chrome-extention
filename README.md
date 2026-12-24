@@ -21,24 +21,20 @@ Vorgabe ist die eigene **Leitstelle**: sie vermittelt die Übersetzung an das pa
 
 Ohne eigene Leitstelle wird eines der folgenden Übersetzungs-Backends benötigt (nicht enthalten):
 
-- **[LibreTranslate](https://github.com/LibreTranslate/LibreTranslate)** -- Open-Source Übersetzungsserver, selbst gehostet oder öffentliche Instanz ([Installationsanleitung für Raspberry Pi](https://github.com/HalloWelt42/raspberry_pi_projects/tree/main/libretranslate_projekt))
-- **[LM Studio](https://lmstudio.ai/)** -- Lokales LLM mit OpenAI-kompatibler API (für Fachübersetzungen mit Kfz, IT, Medizin, Recht)
+- **[LibreTranslate](https://github.com/LibreTranslate/LibreTranslate)** - Open-Source Übersetzungsserver, selbst gehostet oder öffentliche Instanz ([Installationsanleitung für Raspberry Pi](https://github.com/HalloWelt42/raspberry_pi_projects/tree/main/libretranslate_projekt))
+- **[LM Studio](https://lmstudio.ai/)** - Lokales LLM mit OpenAI-kompatibler API (für Fachübersetzungen mit Kfz, IT, Medizin, Recht)
 
-Optional:
+## Funktionen
 
-- **SWT Cache Server** -- Eigener Cache-Server für persistente Übersetzungsspeicherung. Übersetzungen werden serverseitig als Hash-basierte Textdateien abgelegt und stehen so geräte- und browserübergreifend zur Verfügung. Ohne Cache Server werden Übersetzungen nur lokal im Browser gespeichert. Siehe `docs/CACHE_STORE_API.md` für die Server-Spezifikation.
-
-## Features
-
-- **Auswahl-Übersetzung** -- Text markieren, Icon klicken, sofort übersetzen
-- **Seiten-Übersetzung** -- Ganze Seite batch-weise übersetzen mit Fortschrittsanzeige
-- **Side Panel** -- Erweiterte Funktionen, Cache-Verwaltung, Pipeline-Anzeige
-- **Übersetzungs-Cache** -- Browsercache (LocalStorage), Server (SWT Cache Server) oder beides
-- **Fachkontexte** -- Spezialisierte System-Prompts für Kfz, IT, Medizin, Recht (nur LM Studio)
-- **Text-to-Speech** -- Vorlesefunktion über Browser-Sprachsynthese
-- **Hover-Original** -- Originaltext beim Überfahren übersetzter Elemente anzeigen
-- **Markdown-Export** -- Übersetzte Seiten als Markdown exportieren
-- **Domain-Strategien** -- Angepasste Filter für Wikipedia, GitHub, StackOverflow u.a.
+- **Seite übersetzen** - Übersetzt zuerst, was zu sehen ist, und beim Blättern das Nächste; auf Wunsch die ganze Seite sofort
+- **Weiterklicken** - Die nächste Seite derselben Website übersetzt sich von selbst weiter, wahlweise nur aus dem Cache oder gar nicht
+- **Umschalten** - Zwischen Original und Übersetzung, ohne neu zu laden; das Original steht danach wieder genau da
+- **Texte und RFCs** - Reine Textseiten behalten Einrückung, Umbruch, Zeichnungen und Tabellen
+- **Auswahl übersetzen** - Text markieren, Symbol anklicken
+- **Cache** - Was einmal übersetzt ist, kommt sofort wieder; Übersicht nach Domain, Seite, Abschnitt und Text, Löschen auf jeder Ebene
+- **Seitenleiste** - Texte übersetzen, Seite steuern, Cache verwalten
+- **Fachgebiete** - Kfz, Technik und IT, Medizin, Recht (mit Sprachmodell)
+- **Original beim Überfahren**, **Vorlesen**, **Export** als Markdown oder Text
 
 ## Installation
 
@@ -60,74 +56,47 @@ Leitstelle, LibreTranslate und LM Studio werden als Accordion-Panels konfigurier
 
 ### Übersetzungs-Cache
 
-| Modus | Beschreibung |
-|-------|-------------|
-| Nur Browsercache | Nur im Browser (LocalStorage) |
-| Nur Server | Nur auf dem Cache-Server |
-| Server + Browser | Beides, Server wird zuerst abgefragt |
+Mit der Leitstelle liegt der Cache beim gemeinsamen Übersetzer dahinter und gilt für alle Geräte. Er entscheidet je Text, ob die Antwort schon vorliegt oder die KI rechnet. Mit LM Studio direkt oder LibreTranslate liegt der Cache in diesem Browser (IndexedDB).
 
 ## Projektstruktur
 
 ```
 manifest.json
-service-worker.js                 # Service Worker (Background)
-content/
-  translator.js                   # Haupt-Content-Script (SmartTranslator)
-  translator-ui.js                # UI-Elemente (Tooltip, Icon, Progress)
-  translator-cache.js             # Cache-Check, Cache-Laden
-  translator-dom.js               # DOM-Manipulation, Text-Node-Suche
-  translator-export.js            # Markdown-Export
-  domain-strategies.js            # Domain-spezifische Filter
-  translator.css                  # Content-Styles
-shared/
-  providers.js                    # Übersetzungswege (Vorgabe, Sprachmodell-Wege, Wartestand)
-  storage.js                      # Vorgaben der Einstellungen
-  cache-server.js                 # Cache Server API Client
-  cache-local.js                  # LocalStorage Cache-Backend
-  cache-manager.js                # Cache-Orchestrierung (lokal + Server)
-  icons.js                        # SVG Icon-Bibliothek (SWT.Icons)
-  toast.js                        # Toast-Benachrichtigungen
-  utils.js                        # Hilfsfunktionen
-  api-badge.js                    # API-Badge Komponente
+service-worker.js                 # Hintergrund: Nachrichten, Kontextmenü, einzelne Begriffe
+content/                          # Läuft in der Webseite
+  plain-text.js                   # Reiner Text: Absätze finden, wieder umbrechen
+  segment.js                      # Ein Abschnitt: lesen, Übersetzung einsetzen, zurücknehmen
+  scanner.js                      # Zerlegt die Seite in Abschnitte
+  connection.js                   # Leitung zum Hintergrund
+  page-session.js                 # Ablauf einer Seite: Cache fragen, übersetzen, blättern, umschalten
+  page-control.js                 # Verbindet Ablauf, Anzeige und Einstellungen
+  translator.js, translator-ui.js # Auswahl, Karte, Fortschritt
+  translator-export.js            # Export
 background/
-  providers/
-    chat-provider.js              # Gemeinsamer Kern der Chat-Anbieter (Prompts, Antwortschema)
-    leitstelle.js                 # Leitstelle (Vorgabe, Warten bei 429/503)
-    lm-studio.js                  # LM Studio direkt
-    libre-translate.js            # LibreTranslate
-popup/
-  popup.html/js/css               # Browser-Action Popup
-pages/
-  sidepanel.html/js/css           # Side Panel
-  options.html/js/css             # Einstellungen
-  guide.html/css                  # Anleitung
-  donate.html                     # Spendenseite
-  page-common.css                 # Gemeinsame Styles
+  page-port.js                    # Leitung zur Seite
+  translator-service.js           # Gemeinsamer Übersetzer hinter der Leitstelle
+  browser-translator.js           # Übersetzer und Cache in diesem Browser
+  follow.js                       # Merkt sich je Tab, ob weiter übersetzt wird
+  providers/                      # Leitstelle, LM Studio, LibreTranslate
+shared/                           # Einstellungen, Zustand der Seite, Symbole, Meldungen
+popup/, pages/                    # Popup, Seitenleiste, Einstellungen, Anleitung
+tests/                            # Jest
+tools/                            # Prüfstand im echten Browser
 ```
 
-## Cache Server API
+Näheres: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
-Der SWT Cache Server nutzt ein Zwei-Hash-System:
+## Prüfen
 
-- **url_hash** (12 Zeichen): `SHA256(hostname ohne www)[:12]`
-- **trans_hash** (64 Zeichen): `SHA256(origin + pathname + text + ":" + langPair)`
-
-Dateien werden als Base64-kodierte Textdateien gespeichert (2 Zeilen: Original + Übersetzung).
-
-Vollständige API-Dokumentation: `docs/CACHE_STORE_API.md`
-
-## Domain-Strategien
-
-| Strategie | Domains | Besonderheiten |
-|-----------|---------|----------------|
-| Wikipedia | *.wikipedia.org | Infoboxen, Referenzen ausschließen |
-| GitHub | *.github.com | Markdown-Content |
-| StackOverflow | *.stackoverflow.com | Code-Blöcke ausschließen |
-| News | cnn.com, bbc.com, ... | Artikel-Content |
+```
+npm test                          # Jest
+node tools/pruefstand.mjs         # Prüf-Browser gegen eine nachgestellte Leitstelle
+node tools/pruefweb.mjs --seite name=https://...   # echte Seite über die eigene Leitstelle
+```
 
 ## Lizenz
 
-**Nicht-kommerzielle Nutzung** -- Siehe [LICENSE](LICENSE) · [Datenschutz](PRIVACY.md) · [Nutzungsbedingungen](TERMS.md)
+**Nicht-kommerzielle Nutzung** - Siehe [LICENSE](LICENSE) · [Datenschutz](PRIVACY.md) · [Nutzungsbedingungen](TERMS.md)
 
 Erlaubt: Private Nutzung, Installation, persönliche Anpassungen, Teilen mit Quellenangabe
 
@@ -145,7 +114,7 @@ Verboten: Kommerzielle Nutzung, Verkauf, Einbindung in kommerzielle Produkte
 
 Smart Translator ist ein privates Open-Source-Projekt. Kein Tracking, keine Werbung, keine Kompromisse.
 
-Wenn dir das Projekt gefällt, kannst du über die Danke-Seite in der Extension "Danke sagen" -- oder direkt hier:
+Wenn dir das Projekt gefällt, kannst du über die Danke-Seite in der Extension "Danke sagen" - oder direkt hier:
 
 [![Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/HalloWelt42)
 

@@ -412,53 +412,6 @@ header p {
   padding: 10px;
 }
 
-/* Cache Server Stats */
-.cache-server-stats {
-  margin-top: var(--spacing-md);
-  padding: var(--spacing-md);
-  background: var(--bg-base);
-  border-radius: var(--radius-sm);
-}
-
-.cache-server-stats h4 {
-  margin: 0 0 var(--spacing-sm) 0;
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.stats-mini {
-  display: flex;
-  gap: var(--spacing-lg);
-}
-
-.stat-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.stat-value {
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
-
-.stat-label {
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
-/* Cache-Server Settings Panel */
-#cacheserver-settings {
-  display: none;
-}
-
-#cacheserver-settings.active {
-  display: block;
-  margin-top: var(--spacing-lg);
-}
-
 /* Range Slider */
 input[type="range"] {
   -webkit-appearance: none;

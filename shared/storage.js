@@ -10,6 +10,10 @@
   const SWT = root.SWT = root.SWT || {};
 
   SWT.Storage = {
+    // Einstellungen früherer Fassungen ohne heutige Bedeutung
+    RETIRED: ['fixInlineSpacing', 'pageBatchSize', 'useCacheFirst', 'navReloadCache',
+      'cacheServerEnabled', 'cacheServerUrl', 'cacheServerMode', 'cacheServerTimeout'],
+
     defaultSettings: {
       // API
       apiType: SWT.Providers.DEFAULT,
@@ -84,18 +88,11 @@
       // Inhaltsfilter
       skipCodeBlocks: true,
       skipBlockquotes: true,
-      fixInlineSpacing: true,
 
-      // Batch
-      pageBatchSize: 20,
-      useCacheFirst: true,
-
-      // Cache
-      autoLoadCache: false,
-      cacheServerEnabled: true,
-      cacheServerUrl: '',
-      cacheServerMode: 'server-only',
-      cacheServerTimeout: 5000
+      // Seitenübersetzung
+      wholePage: false,       // false: was zu sehen ist und beim Blättern das Nächste
+      followMode: 'auto',     // Weiterklicken: auto übersetzt weiter, cache lädt nur Gespeichertes, off hört auf
+      autoLoadCache: false
     }
   };
 })(globalThis);

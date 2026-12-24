@@ -5,14 +5,16 @@ window.SWT = window.SWT || {};
 
 window.SWT.Utils = {
   /**
-   * Formatiert Bytes in lesbares Format (B, KB, MB)
+   * Größe mit drei Ziffern: 1,50 MB, 15,0 MB, 150 MB, ab 1000 die nächste Einheit
    * @param {number} bytes - Anzahl Bytes
    * @returns {string} Formatierte Größe
    */
   formatBytes(bytes) {
-    if (bytes < 1024) return bytes + ' B';
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-    return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    let unit = 0;
+    while (bytes >= 999.5 && unit < units.length - 1) { bytes /= 1024; unit++; }
+    const digits = unit === 0 || bytes >= 99.95 ? 0 : bytes >= 9.995 ? 1 : 2;
+    return `${bytes.toLocaleString(chrome.i18n.getUILanguage(), { minimumFractionDigits: digits, maximumFractionDigits: digits })} ${units[unit]}`;
   },
 
   /**

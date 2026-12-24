@@ -23,15 +23,8 @@
       content: []
     };
 
-    // Domain-Strategie verwenden falls verfügbar
-    let mainSelector = 'body';
-    if (window.DomainStrategies) {
-      const strategy = window.DomainStrategies.getStrategy(window.location.href);
-      mainSelector = strategy.getMainContentSelector();
-    }
-
-    const mainContent = document.querySelector(mainSelector) || rootElement;
-    const self = this;
+    const mainContent = document.querySelector('main, article, [role="main"]') || rootElement;
+    const textOf = (node) => node.textContent.replace(/\s+/g, ' ').trim();
     
     const processNode = (node) => {
       if (node.nodeType === Node.ELEMENT_NODE) {
@@ -46,7 +39,7 @@
         // Überschriften
         if (/^h[1-6]$/.test(tag)) {
           const level = parseInt(tag[1]);
-          const text = self.fixInlineTagSpacing(node);
+          const text = textOf(node);
           if (text) {
             result.content.push({ type: 'heading', level, text });
           }
@@ -55,7 +48,7 @@
         
         // Absätze
         if (tag === 'p') {
-          const text = self.fixInlineTagSpacing(node);
+          const text = textOf(node);
           if (text && text.length > 10) {
             result.content.push({ type: 'paragraph', text });
           }
@@ -65,7 +58,7 @@
         // Listen
         if (tag === 'ul' || tag === 'ol') {
           const items = Array.from(node.querySelectorAll(':scope > li'))
-            .map(li => self.fixInlineTagSpacing(li))
+            .map(li => textOf(li))
             .filter(t => t.length > 0);
           if (items.length > 0) {
             result.content.push({ type: 'list', ordered: tag === 'ol', items });
@@ -81,7 +74,7 @@
         
         // Zitate
         if (tag === 'blockquote') {
-          result.content.push({ type: 'quote', text: self.fixInlineTagSpacing(node) });
+          result.content.push({ type: 'quote', text: textOf(node) });
           return;
         }
         

@@ -113,8 +113,7 @@
             </div>
           </div>
 
-          <div class="pipeline-view hidden" id="pipelineView">
-            <div class="pipeline-label" data-i18n="spPipelineSource">Quelle</div>
+          <div class="pipeline-view idle" id="pipelineView">
             <div class="pipeline-steps" id="pipelineSteps"></div>
           </div>
         </div>
@@ -133,9 +132,17 @@
             <label class="toggle toggle-sm"><input type="checkbox" id="toggleAutoLoadCache"><span class="toggle-slider"></span></label>
           </div>
           <div class="toggle-row-compact">
-            <span data-i18n="spToggleNavCache">Bei Navigation</span>
-            <label class="toggle toggle-sm"><input type="checkbox" id="toggleNavReloadCache"><span class="toggle-slider"></span></label>
+            <span data-i18n="spToggleWholePage">Ganze Seite</span>
+            <label class="toggle toggle-sm"><input type="checkbox" id="toggleWholePage"><span class="toggle-slider"></span></label>
           </div>
+          <label class="toggle-row-compact follow-row">
+            <span data-i18n="spFollow">Beim Weiterklicken</span>
+            <select id="followMode">
+              <option value="auto" data-i18n="followAuto">weiter übersetzen</option>
+              <option value="cache" data-i18n="followCache">nur aus dem Cache</option>
+              <option value="off" data-i18n="followOff">aufhören</option>
+            </select>
+          </label>
         </div>
       </div>
     </div>
@@ -143,48 +150,40 @@
     <!-- Cache Tab -->
     <div class="tab-content" id="cache">
       <div class="cache-section">
-        <div class="cache-source-tabs">
-          <div class="cache-source-tab active" data-source="server" id="cacheTabServer">
-            <span data-swt-icon="sync"></span>
-            <span data-i18n="cacheServer">Server</span>
-            <span class="cache-source-status" id="cacheServerStatus"></span>
-          </div>
-          <div class="cache-source-tab" data-source="local" id="cacheTabLocal">
-            <span data-swt-icon="download"></span>
-            <span data-i18n="cacheBrowser">Browsercache</span>
-            <span class="cache-source-status" id="cacheLocalStatus"></span>
-          </div>
-        </div>
-
         <div class="cache-stats">
           <div class="cache-stat">
-            <div class="value" id="cacheTotalSize">0 KB</div>
-            <div class="label" data-i18n="spCacheTotalSize">Gesamtgröße</div>
+            <div class="value" data-memory="texts">-</div>
+            <div class="label" data-i18n="memStatTexts">Texte</div>
           </div>
           <div class="cache-stat">
-            <div class="value" id="cachePageCount">0</div>
-            <div class="label" data-i18n="spCacheEntries">Einträge</div>
+            <div class="value" data-memory="pages">-</div>
+            <div class="label" data-i18n="memStatPages">Seiten</div>
+          </div>
+          <div class="cache-stat">
+            <div class="value" data-memory="size">-</div>
+            <div class="label" data-i18n="spCacheTotalSize">Gesamtgröße</div>
           </div>
         </div>
 
-        <div class="cache-actions">
-          <button class="btn btn-outline" id="refreshCache">
-            <span data-swt-icon="sync"></span>
-            <span data-i18n="spCacheRefresh">Aktualisieren</span>
+        <div class="memory-this" data-hold-surface>
+          <button class="memory-main" data-memory="pageOpen" disabled>
+            <span class="memory-detail" data-i18n="spCacheThisPage">Diese Seite</span>
+            <span class="memory-name" data-memory="pageName">-</span>
+            <span class="memory-detail" data-memory="pageTexts">-</span>
           </button>
-          <button class="btn btn-outline" id="clearPageCache">
-            <span data-swt-icon="trash"></span>
-            <span data-i18n="spCacheThisPage">Diese Seite</span>
-          </button>
-          <button class="btn btn-outline" id="clearDomainCache">
-            <span data-swt-icon="trash"></span>
-            <span data-i18n="spCacheDeleteDomain">Domain löschen</span>
-          </button>
+          <button class="memory-icon memory-delete" data-memory="pageDelete" data-hold disabled><span data-swt-icon="trash"></span></button>
         </div>
 
-        <div class="cache-list" id="cacheList">
-          <div class="cache-empty" data-i18n="spCacheEmpty">Kein Cache vorhanden</div>
+        <div class="memory-head" data-hold-surface>
+          <button class="memory-icon" data-memory="back" data-i18n-title="memBack" disabled><span data-swt-icon="back"></span></button>
+          <span class="memory-title" data-memory="title"></span>
+          <button class="memory-icon" data-memory="refresh" data-i18n-title="spCacheRefresh"><span data-swt-icon="sync"></span></button>
+          <button class="memory-icon memory-delete" data-memory="levelDelete" data-hold disabled><span data-swt-icon="trash"></span></button>
         </div>
+        <input type="search" class="memory-search" data-memory="search" data-i18n-placeholder="memSearch" placeholder="Seite suchen">
+
+        <div class="memory-list" data-memory="list"><div data-memory="end"></div></div>
+        <div class="memory-hint" data-memory="hint" data-i18n="memHold">Zum Löschen 1 Sekunde halten</div>
       </div>
     </div>
 
@@ -194,8 +193,18 @@
         <div class="stats-card">
           <h3>
             <span data-swt-icon="info"></span>
-            <span data-i18n="spTokenUsage">Token-Verbrauch</span>
+            <span data-i18n="spTokenUsage">Texte und Token</span>
           </h3>
+          <div class="token-stats-grid counts">
+            <div class="token-stat">
+              <div class="token-value" id="cachedTexts">0</div>
+              <div class="token-label" data-i18n="statCached">Aus dem Cache</div>
+            </div>
+            <div class="token-stat">
+              <div class="token-value" id="freshTexts">0</div>
+              <div class="token-label" data-i18n="statFresh">Neu übersetzt</div>
+            </div>
+          </div>
           <div class="token-stats-grid">
             <div class="token-stat">
               <div class="token-value" id="totalTokens">0</div>
@@ -253,8 +262,10 @@
   <script src="../shared/utils.js"></script>
   <script src="../shared/toast.js"></script>
   <script src="../shared/api-badge.js"></script>
-  <script src="../shared/cache-server.js"></script>
+  <script src="../shared/page-state.js"></script>
   <script src="../shared/icons.js"></script>
+  <script src="hold-button.js"></script>
+  <script src="memory-view.js"></script>
   <script src="sidepanel.js"></script>
 </body>
 </html>

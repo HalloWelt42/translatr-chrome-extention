@@ -1,21 +1,23 @@
 # Datenschutz
 
-Version 1.0 -- Stand April 2026
+Version 1.1 - Stand Dezember 2026
 
 ## 1. Grundsatz
 
-Smart Translator speichert alle Daten ausschließlich lokal auf dem Gerät des Nutzers. Es werden keine personenbezogenen Daten an externe Server übermittelt -- es sei denn, der Nutzer konfiguriert aktiv einen eigenen Cache-Server.
+Smart Translator spricht nur mit Diensten, die der Nutzer selbst einträgt. Texte zum Übersetzen gehen an den gewählten Dienst, sonst verlässt nichts den Browser.
 
 ## 2. Gespeicherte Daten
 
 **Browser-Speicher (chrome.storage)**
-- Einstellungen (Backend-Typ, Server-URLs, Sprache, Cache-Modus)
+- Einstellungen (Backend-Typ, Server-URLs, Sprache)
 - Übersetzungsverlauf (letzte Übersetzungen im Popup)
 - Token-Statistiken (Anzahl verbrauchter LLM-Tokens)
 
-**Browsercache (LocalStorage)**
-- Zwischengespeicherte Übersetzungen (Original + Übersetzung, gehashte Zuordnung)
-- Daten bleiben lokal im Browser und werden nicht übertragen
+**Cache in diesem Browser (IndexedDB)**, mit LM Studio direkt oder LibreTranslate
+- Original, Übersetzung, Adresse und Titel der Seite
+
+**Cache beim gemeinsamen Übersetzer**, mit der eigenen Leitstelle
+- Dieselben Angaben, gespeichert auf dem eigenen Server des Nutzers und für alle seine Geräte sichtbar
 
 ## 3. Externe Verbindungen
 
@@ -25,7 +27,7 @@ Die Software verbindet sich nur mit Diensten, die der Nutzer selbst konfiguriert
 |--------|-------|-----------------|
 | LibreTranslate | Übersetzung | Zu übersetzender Text, Sprachpaar |
 | LM Studio | LLM-Übersetzung | Zu übersetzender Text, System-Prompt, Sprachpaar |
-| SWT Cache Server | Übersetzungs-Cache | Gehashte URL, Original + Übersetzung |
+| Eigene Leitstelle | Übersetzung und gemeinsamer Cache | Zu übersetzender Text, Sprachpaar, Adresse und Titel der Seite |
 
 Alle diese Dienste werden vom Nutzer selbst betrieben. Es gibt keine Verbindung zu öffentlichen Cloud-Diensten oder Tracking-Netzwerken.
 
@@ -45,19 +47,17 @@ Die Extension benötigt folgende Chrome-Berechtigungen:
 
 | Berechtigung | Zweck |
 |--------------|-------|
-| activeTab | Zugriff auf die aktive Seite zum Übersetzen |
 | storage | Speichern von Einstellungen und Verlauf |
-| scripting | Einfügen des Übersetzungs-Scripts in Webseiten |
-| contextMenus | Rechtsklick-Menü für Auswahl-Übersetzung |
-| sidePanel | Erweiterte Funktionen im Seitenpanel |
+| contextMenus | Rechtsklick-Menü |
+| sidePanel | Seitenleiste |
+| Zugriff auf Webseiten | Texte der Seite lesen und die Übersetzung einsetzen |
 
 ## 6. Datenlöschung
 
 Alle lokal gespeicherten Daten können jederzeit gelöscht werden:
 
-- Browsercache: Über die Einstellungen der Extension ("Cache leeren")
+- Cache: In der Seitenleiste unter "Cache", je Text, Abschnitt, Seite oder Domain
 - Alle Daten: Durch Deinstallation der Extension
-- Cache-Server: Über die Cache-Verwaltung im Side Panel
 
 ---
 

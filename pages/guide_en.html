@@ -23,19 +23,18 @@
       <ul>
         <li><a href="#leitstelle">Via your own Leitstelle</a></li>
       </ul>
-      <p class="toc-part">Part 1 -- Quick Start with LibreTranslate (without your own Leitstelle)</p>
+      <p class="toc-part">Part 1 - Quick Start with LibreTranslate (without your own Leitstelle)</p>
       <ol>
         <li><a href="#overview">What is Smart Translator?</a></li>
         <li><a href="#backends">Translation Backends</a></li>
         <li><a href="#libretranslate">Setting up LibreTranslate</a></li>
         <li><a href="#usage">Usage</a></li>
       </ol>
-      <p class="toc-part">Part 2 -- LM Studio directly (without your own Leitstelle)</p>
+      <p class="toc-part">Part 2 - LM Studio directly (without your own Leitstelle)</p>
       <ol start="5">
         <li><a href="#lmstudio">Setting up LM Studio</a></li>
         <li><a href="#bestpractice">Best Practice: Mac M4 + Qwen</a></li>
-        <li><a href="#cache">Cache Server</a></li>
-        <li><a href="#cache-setup">Setting up the Cache Server</a></li>
+        <li><a href="#cache">Cache</a></li>
         <li><a href="#faq">Frequently Asked Questions</a></li>
       </ol>
     </nav>
@@ -43,7 +42,7 @@
     <!-- ================================================================ -->
     <section id="overview">
       <h2>1. What is Smart Translator?</h2>
-      <p>Smart Translator is a browser extension that translates web pages and selected text directly in the browser. All data stays local -- no external cloud services are used.</p>
+      <p>Smart Translator is a browser extension that translates web pages and selected text directly in the browser. All data stays local - no external cloud services are used.</p>
       <div class="feature-grid">
         <div class="feature-item">
           <span data-swt-icon="document"></span>
@@ -201,7 +200,13 @@ Content-Type: application/json
       <p>Select any text on a web page. A small translation icon will appear. Click on it to instantly translate the selection. The result is displayed in a tooltip.</p>
 
       <h3>Translate Full Page</h3>
-      <p>Click the extension icon in the toolbar, then click "Translate Page". All visible text will be translated in batches. Progress and speed depend on your backend.</p>
+      <p>Click the extension icon and then "Translate page". What you can see is translated first, the rest follows as you scroll. To translate everything at once, turn on "Whole page" in the side panel. Anything translated before appears immediately from the cache.</p>
+
+      <h3>Following links</h3>
+      <p>When you follow a link on the same website, the next page is translated automatically. In the side panel you choose whether to keep translating, show only what is in the cache, or do nothing.</p>
+
+      <h3>Original and translation</h3>
+      <p>Switch between the original and the translation without reloading. With the hover option you see the original sentence when you point at it.</p>
 
       <h3>Side Panel</h3>
       <p>The Side Panel opens alongside the web page and offers:</p>
@@ -224,7 +229,7 @@ Content-Type: application/json
 
     <!-- ================================================================ -->
     <div class="part-divider">
-      <span>Part 2 -- Best Results with LM Studio</span>
+      <span>Part 2 - Best Results with LM Studio</span>
     </div>
 
     <!-- ================================================================ -->
@@ -232,9 +237,9 @@ Content-Type: application/json
       <h2>5. Setting up LM Studio</h2>
 
       <h3>Step 1: Install LM Studio</h3>
-      <p>Download and install <a href="https://lmstudio.ai" target="_blank">LM Studio</a>. Then download a language model -- recommended for translations:</p>
+      <p>Download and install <a href="https://lmstudio.ai" target="_blank">LM Studio</a>. Then download a language model - recommended for translations:</p>
       <ul>
-        <li><strong>Qwen3-Next 80B-A3B (MLX)</strong> -- best quality on Apple Silicon, MoE model (only 3B active parameters)</li>
+        <li><strong>Qwen3-Next 80B-A3B (MLX)</strong> - best quality on Apple Silicon, MoE model (only 3B active parameters)</li>
         <li><strong>Smaller hardware</strong>: a current smaller instruct model without thinking mode</li>
       </ul>
 
@@ -351,14 +356,14 @@ Content-Type: application/json
         <p>The model <strong>qwen3-next-80b-a3b-instruct-mlx</strong> is a Mixture-of-Experts model (MoE): 80 billion parameters in total, but only 3 billion active parameters per request. This means:</p>
         <ul>
           <li>Quality of an 80B model at the speed of a 3B model</li>
-          <li>MLX-optimized -- makes optimal use of Apple Silicon (Neural Engine + GPU)</li>
+          <li>MLX-optimized - makes optimal use of Apple Silicon (Neural Engine + GPU)</li>
           <li>Excellent with multilingual texts and specialized terminology</li>
           <li>Low latency despite high model quality</li>
         </ul>
       </div>
 
       <h3>Loading the Model</h3>
-      <p>In LM Studio, search for <code>qwen3-next-80b-a3b-instruct-mlx</code> under "Discover" and download it. The model requires approximately 45-50 GB of memory -- with 128 GB RAM there is plenty of room for the browser and other applications.</p>
+      <p>In LM Studio, search for <code>qwen3-next-80b-a3b-instruct-mlx</code> under "Discover" and download it. The model requires approximately 45-50 GB of memory - with 128 GB RAM there is plenty of room for the browser and other applications.</p>
 
       <h3>Recommended Settings</h3>
       <div class="settings-example">
@@ -385,10 +390,8 @@ Content-Type: application/json
 
       <h3>Tips for Optimal Results</h3>
       <ul>
-        <li><strong>Use domain contexts</strong> -- Select the appropriate context in the Side Panel (Automotive, IT, Medical, Legal). The LLM will deliver significantly more accurate specialized terminology.</li>
-        <li><strong>Enable the cache server</strong> -- Previously translated texts are loaded instantly from cache. This saves enormous time, especially on frequently visited sites.</li>
-        <li><strong>Adjust batch size</strong> -- On powerful hardware, the batch size can be increased to 30-40 in the settings. This speeds up page translation.</li>
-        <li><strong>Temperature 0.1</strong> -- For translations you want consistency, not creativity. Low temperature = same text yields the same translation.</li>
+        <li><strong>Use domain contexts</strong> - Select the appropriate context in the Side Panel (Automotive, IT, Medical, Legal). The LLM will deliver significantly more accurate specialized terminology.</li>
+        <li><strong>Temperature 0.1</strong> - For translations you want consistency, not creativity. Low temperature = same text yields the same translation.</li>
       </ul>
 
       <h3>Performance Comparison</h3>
@@ -424,242 +427,32 @@ Content-Type: application/json
 
     <!-- ================================================================ -->
     <section id="cache">
-      <h2>7. Cache Server</h2>
+      <h2>7. Cache</h2>
+      <p>Every translation is kept. When the same text appears again, even on another page, it is shown immediately and the model stays free.</p>
 
-      <h3>Why Use a Cache?</h3>
-      <p>Without a cache, every text is re-translated on every page load. The cache server stores translations centrally and serves them instantly -- saving time and computing resources.</p>
+      <h3>Where the cache lives</h3>
+      <ul>
+        <li><strong>With the Leitstelle</strong>: at the shared translator, for all your devices</li>
+        <li><strong>With LM Studio directly or LibreTranslate</strong>: in this browser</li>
+      </ul>
+      <p>There is nothing to set up.</p>
 
-      <div class="flow-diagram">
-        <div class="flow-step">
-          <div class="flow-icon">
-            <span data-swt-icon="document"></span>
-          </div>
-          <strong>Text Detected</strong>
-          <span>"The quick brown fox"</span>
-        </div>
-        <div class="flow-arrow">&rarr;</div>
-        <div class="flow-step highlight">
-          <div class="flow-icon">
-            <span data-swt-icon="sync"></span>
-          </div>
-          <strong>Check Cache</strong>
-          <span>Compute SHA-256 hash</span>
-        </div>
-        <div class="flow-arrow">&rarr;</div>
-        <div class="flow-step">
-          <div class="flow-icon cached">
-            <span data-swt-icon="download"></span>
-          </div>
-          <strong>Hit?</strong>
-          <span>Load instantly from cache</span>
-        </div>
-        <div class="flow-arrow">&rarr;</div>
-        <div class="flow-step">
-          <div class="flow-icon api">
-            <span data-swt-icon="globe"></span>
-          </div>
-          <strong>No Hit</strong>
-          <span>Translate via API + cache result</span>
-        </div>
-      </div>
-
-      <h3>Architecture</h3>
-      <p>The cache uses a dual-hash system:</p>
-      <div class="code-split">
-        <div>
-          <div class="code-label">Domain Hash (Folder)</div>
-          <pre><code>// All pages of a domain
-// share a folder
-
-url_hash = SHA256("svelte.dev")
-         = "a1b2c3d4e5f6"
-
-// Result:
-// /data/a1b2c3d4e5f6/</code></pre>
-        </div>
-        <div>
-          <div class="code-label">Translation Hash (File)</div>
-          <pre><code>// Each translation is a file
-
-trans_hash = SHA256(
-  url + text + "auto:de"
-)
-
-// Result:
-// /data/a1b2c3d4e5f6/f9e8d7.txt</code></pre>
-        </div>
-      </div>
-
-      <h3>File Format</h3>
-      <p>Each cache file contains 2 lines (Base64-encoded):</p>
-      <pre><code>VGhlIHF1aWNrIGJyb3duIGZveA==     # Original
-RGVyIHNjaG5lbGxlIGJyYXVuZS4uLg== # Translation</code></pre>
-      <p>The language pair is encoded in the hash and is not stored separately.</p>
-
-      <h3>Cache Modes</h3>
-      <div class="mode-list">
-        <div class="mode-item">
-          <strong>Server First</strong>
-          <span>Server &rarr; Local &rarr; Translate via API. Default, best performance</span>
-        </div>
-        <div class="mode-item">
-          <strong>Browser Cache First</strong>
-          <span>Browser cache &rarr; Server &rarr; Translate via API. When server is slow</span>
-        </div>
-        <div class="mode-item">
-          <strong>Server Only</strong>
-          <span>No browser cache, everything on the server. Saves browser storage</span>
-        </div>
-        <div class="mode-item">
-          <strong>Browser Cache Only</strong>
-          <span>Completely offline, no server needed. Data only in browser</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================================================================ -->
-    <section id="cache-setup">
-      <h2>8. Setting up the Cache Server</h2>
-
-      <h3>Start Docker</h3>
-      <pre><code>docker run -d \
-  --name swt-cache \
-  -p 8083:8083 \
-  -v swt-cache-data:/data \
-  ghcr.io/hallowelt42/swt-cache-server:latest</code></pre>
-
-      <h3>Settings</h3>
-      <div class="settings-example">
-        <div class="setting-row">
-          <span class="setting-label">Cache Server URL</span>
-          <code>http://localhost:8083</code>
-        </div>
-        <div class="setting-row">
-          <span class="setting-label">Cache Mode</span>
-          <code>Server Only</code>
-        </div>
-        <div class="setting-row">
-          <span class="setting-label">Timeout</span>
-          <code>5000 ms</code>
-        </div>
-      </div>
-
-      <h3>API Endpoints</h3>
-      <div class="endpoint-table">
-        <div class="endpoint-row header">
-          <span>Method</span>
-          <span>Endpoint</span>
-          <span>Description</span>
-        </div>
-        <div class="endpoint-row">
-          <span class="method-badge post">POST</span>
-          <code>/cache/bulk</code>
-          <span>Store translations</span>
-        </div>
-        <div class="endpoint-row">
-          <span class="method-badge post">POST</span>
-          <code>/cache/get</code>
-          <span>Retrieve translations</span>
-        </div>
-        <div class="endpoint-row">
-          <span class="method-badge get">GET</span>
-          <code>/cache/url/{hash}</code>
-          <span>Stats per domain</span>
-        </div>
-        <div class="endpoint-row">
-          <span class="method-badge get">GET</span>
-          <code>/cache/url/{hash}/all</code>
-          <span>All entries for a domain</span>
-        </div>
-        <div class="endpoint-row">
-          <span class="method-badge del">DEL</span>
-          <code>/cache/url/{hash}</code>
-          <span>Delete domain cache</span>
-        </div>
-        <div class="endpoint-row">
-          <span class="method-badge get">GET</span>
-          <code>/cache/urls</code>
-          <span>All cached domains</span>
-        </div>
-        <div class="endpoint-row">
-          <span class="method-badge get">GET</span>
-          <code>/stats</code>
-          <span>Overall statistics</span>
-        </div>
-        <div class="endpoint-row">
-          <span class="method-badge get">GET</span>
-          <code>/health</code>
-          <span>Health check</span>
-        </div>
-      </div>
-
-      <h3>Example: Storing Translations</h3>
-      <div class="code-split">
-        <div>
-          <div class="code-label">Request</div>
-          <pre><code>POST /cache/bulk
-Content-Type: application/json
-
-{
-  "url_hash": "a1b2c3d4e5f6",
-  "items": {
-    "f9e8d7c6b5a4...": [
-      "SGVsbG8gV29ybGQ=",
-      "SGFsbG8gV2VsdA=="
-    ]
-  }
-}</code></pre>
-        </div>
-        <div>
-          <div class="code-label">Response</div>
-          <pre><code>HTTP 200 OK
-
-{
-  "url_hash": "a1b2c3d4e5f6",
-  "created": 1,
-  "total": 438
-}
-
-
-// created = new entries
-// total   = total count
-//           for this domain</code></pre>
-        </div>
-      </div>
-
-      <h3>Directory Structure on the Server</h3>
-      <pre><code>/data/
-  a1b2c3d4e5f6/           # svelte.dev
-    f9e8d7c6b5a4...txt    # Translation 1
-    1a2b3c4d5e6f...txt    # Translation 2
-    ...
-  9f8e7d6c5b4a/           # github.com
-    abcdef123456...txt
-    ...</code></pre>
+      <h3>Browse and delete</h3>
+      <p>"Cache" in the side panel lists all domains, their pages and the texts of each page. Lists load more as you scroll. To delete, hold the bin for one second; the line below tells you beforehand how many texts will go. This works for a text, a section, a page or a domain. Texts that other pages also use are kept.</p>
     </section>
 
     <!-- ================================================================ -->
     <section id="faq">
-      <h2>9. Frequently Asked Questions</h2>
+      <h2>8. Frequently Asked Questions</h2>
 
       <details class="faq-item">
         <summary>Which backend should I use?</summary>
-        <p>For everyday web pages, <strong>LibreTranslate</strong> is sufficient -- it is fast and requires few resources. For specialized texts (automotive documentation, medical texts, legal documents), <strong>LM Studio</strong> is better because it offers domain context prompts and alternative translations.</p>
-      </details>
-
-      <details class="faq-item">
-        <summary>Do I need the cache server?</summary>
-        <p><strong>No</strong>, the cache is optional. Everything works without a cache, but every text is re-translated each time. With a cache, previously translated texts are loaded instantly -- this is significantly faster and saves API calls.</p>
+        <p>For everyday web pages, <strong>LibreTranslate</strong> is sufficient - it is fast and requires few resources. For specialized texts (automotive documentation, medical texts, legal documents), <strong>LM Studio</strong> is better because it offers domain context prompts and alternative translations.</p>
       </details>
 
       <details class="faq-item">
         <summary>Is my data sent to external servers?</summary>
-        <p><strong>No</strong>. Both backends (LibreTranslate and LM Studio) run locally on your machine or within your network. The cache server is self-hosted as well. No data is transmitted to cloud services.</p>
-      </details>
-
-      <details class="faq-item">
-        <summary>Why does "This Domain" show a count for all pages?</summary>
-        <p>The cache groups translations by <strong>domain</strong> (e.g. all pages from svelte.dev). This is due to the hash system: the folder name is computed from the hostname. Individual pages are not counted separately.</p>
+        <p><strong>No</strong>. Both backends (LibreTranslate and LM Studio) run locally on your machine or within your network. No data is transmitted to cloud services.</p>
       </details>
 
       <details class="faq-item">
@@ -669,12 +462,12 @@ Content-Type: application/json
 
       <details class="faq-item">
         <summary>What happens if the server is unreachable?</summary>
-        <p>Smart Translator shows an error message. The cache server has a timeout (default: 5 seconds) -- if no response is received, the text is translated directly without cache.</p>
+        <p>Smart Translator shows an error message. Everything already translated stays; "Continue" picks up later.</p>
       </details>
     </section>
 
     <footer>
-      <p>Smart Translator v<span id="appVersion"></span> -- &copy; HalloWelt42</p>
+      <p>Smart Translator v<span id="appVersion"></span> - &copy; HalloWelt42</p>
       <p class="footer-donate">Like Smart Translator? <a href="donate.html">Say thanks</a> &#x2615;</p>
     </footer>
   </div>

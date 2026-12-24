@@ -1,22 +1,51 @@
 importScripts(
   'shared/providers.js',
   'shared/storage.js',
-  'background/cache-server-bg.js',
   'background/prompts.js',
   'background/providers/chat-provider.js',
   'background/providers/libre-translate.js',
   'background/providers/lm-studio.js',
-  'background/providers/leitstelle.js'
+  'background/providers/leitstelle.js',
+  'background/translator-service.js',
+  'background/browser-translator.js',
+  'background/page-port.js',
+  'background/follow.js'
 );
-
-// Obergrenze geschätzter Token je Batch-Anfrage (Smart Chunking)
-const MAX_BATCH_TOKENS = 128000;
 
 // Chat-Anbieter je Weg (Leitstelle ist Vorgabe, LM Studio die Alternative ohne Leitstelle)
 const CHAT_PROVIDERS = {
   leitstelle: LeitstelleProvider,
   lmstudio: LMStudioProvider
 };
+
+// Bis zu so vielen Wörtern gilt eine Auswahl als Begriff und bekommt Alternativen
+const PHRASE_WORDS = 4;
+const MEMORY_CALLS = ['stats', 'sites', 'sources', 'texts', 'preview', 'remove'];
+
+/** Einstellungen des gewählten Wegs; apiType ist immer gesetzt (Vorgabe Leitstelle) */
+async function loadProviderSettings(extraKeys = []) {
+  const settings = await chrome.storage.sync.get([
+    'apiType', 'serviceUrl', 'apiKey',
+    'leitstelleUrl', 'leitstelleModel',
+    'lmStudioUrl', 'lmStudioModel', 'lmStudioTemperature',
+    'lmStudioMaxTokens', 'lmStudioContext', 'lmStudioCustomPrompt',
+    ...extraKeys
+  ]);
+  settings.apiType = SWT.Providers.current(settings.apiType);
+  return settings;
+}
+
+function addTokenUsage(usage) { return translatorBackground.updateTokenStats(usage); }
+
+/** Zählt Texte aus dem Speicher und neu übersetzte; nacheinander, sonst gingen gleichzeitige Zählungen verloren */
+let counting = Promise.resolve();
+function countTexts({ cached = 0, fresh = 0 }) {
+  if (!cached && !fresh) return;
+  counting = counting.then(async () => {
+    const stats = await translatorBackground.getTokenStats();
+    await chrome.storage.local.set({ tokenStats: { ...stats, cachedTexts: (stats.cachedTexts || 0) + cached, freshTexts: (stats.freshTexts || 0) + fresh } });
+  }).catch(() => {});
+}
 
 // ==========================================================================
 // TRANSLATOR BACKGROUND
@@ -26,41 +55,8 @@ class TranslatorBackground {
   constructor() {
     this.init();
     LeitstelleTransport.onWait = (state) => this.reportProviderWait(state);
-    
-    // Translation Queue für Sprachmodell-Batch-Prefetch
-    this.translationQueue = {
-      pending: new Map(),      // text → { resolve, reject, source, target, pageUrl }
-      buffer: new Map(),       // text → translation (Cache für bereits übersetzte, begrenzt)
-      maxBufferEntries: 5000,  // älteste Einträge fallen heraus, der Service Worker wächst nicht unbegrenzt
-      // NEU v3.11.5: Geordnete Queue für exakte Reihenfolge
-      orderedQueue: [],        // Array von { index, text, source, target, pageUrl, resolve, reject }
-      nextIndex: 0,            // Sequenznummer für strikte Reihenfolge
-      batchTimeout: null,
-      batchDelay: 50,          // ms warten bevor Batch gesendet wird
-      maxBatchSize: 20,        // Max Texte pro Batch (Default 20, via pageBatchSize konfigurierbar)
-      isProcessing: false
-    };
-    
-    // Batch-Größe aus Storage laden (async)
-    this.loadBatchSettings();
-    
-    // Bei Settings-Änderungen aktualisieren
-    chrome.storage.onChanged.addListener((changes, area) => {
-      if (area === 'sync' && changes.pageBatchSize) {
-        const newSize = changes.pageBatchSize.newValue || 20;
-        this.translationQueue.maxBatchSize = Math.max(1, Math.min(50, newSize));
-      }
-    });
-  }
-  
-  async loadBatchSettings() {
-    try {
-      const { pageBatchSize } = await chrome.storage.sync.get('pageBatchSize');
-      const batchSize = pageBatchSize || 20;
-      this.translationQueue.maxBatchSize = Math.max(1, Math.min(50, batchSize));
-    } catch (e) {
-      console.warn('[Queue] Settings-Laden fehlgeschlagen:', e);
-    }
+    servePages();
+    Follow.listen();
   }
 
   init() {
@@ -126,6 +122,7 @@ class TranslatorBackground {
 
   async migrateSettings() {
     const settings = await chrome.storage.sync.get();
+    await chrome.storage.sync.remove(SWT.Storage.RETIRED);
     
     // Alte Installationen ohne apiType liefen stillschweigend über LibreTranslate: dabei bleiben
     if (!settings.apiType) {
@@ -258,22 +255,9 @@ class TranslatorBackground {
     try {
       switch (request.action) {
         case 'TRANSLATE':
-          const result = await this.translateText(request.text, request.source, request.target, request.pageUrl, request.bypassCache || false);
+          const result = await this.translateText(request.text, request.source, request.target, request.pageUrl);
           sendResponse(result);
           break;
-
-        case 'TRANSLATE_BATCH':
-          const batchResult = await this.translateBatch(
-            request.texts,
-            request.source,
-            request.target,
-            request.pageUrl,
-            request.cacheOnly || false,
-            request.bypassCache || false
-          );
-          sendResponse(batchResult);
-          break;
-
 
         case 'TEST_TRANSLATE':
           sendResponse(await this.testTranslate(request.text, request.settings));
@@ -352,57 +336,18 @@ class TranslatorBackground {
           sendResponse({ success: true });
           break;
 
-        // === Cache Server Proxy (für Mixed Content) ===
-        case 'CACHE_SERVER_BULK_GET':
-          const bulkGetResult = await CacheServer.bulkGet(request.hashes, request.pageUrl);
-          sendResponse({ success: true, result: bulkGetResult });
+        // === Speicher der Übersetzungen: Übersicht und Löschen ===
+        case 'MEMORY':
+          sendResponse({ success: true, result: await this.memory(request.ask, request.with) });
           break;
 
-        case 'CACHE_SERVER_BULK_STORE':
-          const storeResult = await CacheServer.bulkStore(request.translations, request.langPair);
-          sendResponse({ success: true, result: storeResult });
-          break;
-
-
-        case 'CACHE_SERVER_DELETE_BY_URL':
-          const urlDeleteResult = await CacheServer.deleteByUrl(request.pageUrl);
-          sendResponse({ success: true, result: urlDeleteResult });
-          break;
-
-        case 'CACHE_SERVER_GET_URL_STATS':
-          const urlStatsResult = await CacheServer.getUrlStats(request.pageUrl);
-          sendResponse({ success: true, result: urlStatsResult });
-          break;
-
-        case 'CACHE_SERVER_GET_ALL_BY_URL':
-          const allByUrlResult = await CacheServer.getAllByUrl(request.pageUrl);
-          sendResponse({ success: true, result: allByUrlResult });
-          break;
-
-        case 'CACHE_SERVER_DELETE_BY_HASH':
-          const deleteByHashResult = await CacheServer.deleteByHash(request.pageUrl, request.hash);
-          sendResponse({ success: true, result: deleteByHashResult });
-          break;
-
-        case 'CACHE_SERVER_DELETE_BY_DOMAIN':
-          const domainDeleteResult = await CacheServer.deleteByDomain(request.domain);
-          sendResponse({ success: true, ...domainDeleteResult });
-          break;
-
-
-        case 'CACHE_SERVER_CLEAR_ALL':
-          const clearResult = await CacheServer.clearAll();
-          sendResponse({ success: true, result: clearResult });
-          break;
-
-        case 'GET_CACHE_SERVER_STATS':
-          const cacheStats = await CacheServer.getStats();
-          sendResponse({ success: true, stats: cacheStats });
-          break;
-
-        case 'CLEAR_TRANSLATION_BUFFER':
-          this.translationQueue.buffer.clear();
+        // === Weiterklicken auf derselben Website ===
+        case 'FOLLOW_SET':
+          await Follow.set(sender.tab, request.follow);
           sendResponse({ success: true });
+          break;
+        case 'FOLLOW_GET':
+          sendResponse({ success: true, follow: await Follow.get(sender.tab) });
           break;
 
         default:
@@ -449,73 +394,58 @@ class TranslatorBackground {
     }
   }
 
-  async translateText(text, source = 'auto', target = 'de', pageUrl = null, bypassCache = false) {
-    // Leere/ungültige Texte sofort abweisen
-    if (!text || text.trim().length < 2) {
-      return { success: false, error: chrome.i18n.getMessage('errTextTooShort') };
-    }
-
-    // Sprachrichtung für Cache-Hash
-    const langPair = `${source || 'auto'}:${target || 'de'}`;
-
-    // 1. Cache-Server prüfen (wenn aktiviert und URL vorhanden)
-    if (!bypassCache && CacheServer.config.enabled && CacheServer.config.mode !== 'local-only' && pageUrl) {
-      try {
-        const hash = await CacheServer.computeHash(pageUrl, text, langPair);
-        const cached = await CacheServer.get(hash, pageUrl);
-        if (cached) {
-          const cachedApiType = SWT.Providers.current((await chrome.storage.sync.get('apiType')).apiType);
-          return {
-            success: true,
-            translatedText: cached.translated,
-            alternatives: [],
-            apiType: cachedApiType,
-            source: 'cache',
-            tokens: 0,
-            fromCache: true
-          };
-        }
-      } catch (e) {
-        console.warn('[CacheServer] Cache-Check fehlgeschlagen:', e);
-      }
-    }
-
-    // 2. Normale Übersetzung -- nur wenn der Weg eingerichtet ist
-    const settings = await this.loadProviderSettings();
-    const apiType = settings.apiType;
-
+  /**
+   * Freier Text aus Auswahl, Fenster oder Seitenleiste. Einzelne Wörter fragt die KI unmittelbar, denn dafür gibt es
+   * Alternativen und Fachhinweise; alles andere geht über den gemeinsamen Speicher.
+   */
+  async translateText(text, source = 'auto', target = 'de', pageUrl = null) {
+    const clean = text?.trim() || '';
+    if (clean.length < 2) return { success: false, error: chrome.i18n.getMessage('errTextTooShort') };
+    const settings = await loadProviderSettings(['showAlternatives']);
     const configError = this.providerConfigError(settings);
-    if (configError) {
-      return { success: false, error: configError };
+    if (configError) return { success: false, error: configError };
+
+    const isPhrase = clean.split(/\s+/).length <= PHRASE_WORDS;
+    if (!SWT.Providers.isLlm(settings.apiType)) return LibreTranslateProvider.translate(clean, source, target, settings);
+    if (isPhrase && settings.showAlternatives !== false) {
+      return { source: 'api', ...await this.translateWithLlm(clean, source, target, settings) };
     }
-
-    let result;
-
-    if (SWT.Providers.isLlm(apiType)) {
-      // Nutze Queue für Batch-Prefetch (effizienter als Einzel-Requests)
-      result = await this.translateWithLlmQueue(text, source, target, pageUrl, settings, bypassCache);
-    } else {
-      result = await this.translateWithLibreTranslate(text, source, target, settings);
-    }
-
-    if (result.success && !result.source) {
-      result.source = 'api';
-    }
-
-    return result;
+    return this.translateThroughMemory(clean, source, target, pageUrl, settings);
   }
 
-  /** Einstellungen des gewählten Wegs; apiType ist immer gesetzt (Vorgabe Leitstelle) */
-  async loadProviderSettings(extraKeys = []) {
-    const settings = await chrome.storage.sync.get([
-      'apiType', 'serviceUrl', 'apiKey',
-      'leitstelleUrl', 'leitstelleModel',
-      'lmStudioUrl', 'lmStudioModel', 'lmStudioTemperature',
-      'lmStudioMaxTokens', 'lmStudioContext', 'lmStudioCustomPrompt',
-      ...extraKeys
-    ]);
-    settings.apiType = SWT.Providers.current(settings.apiType);
-    return settings;
+  async translateThroughMemory(text, source, target, pageUrl, settings) {
+    const from = source && source !== 'auto' ? source : await this.detectLanguage(text);
+    if (from === target) return { success: false, error: chrome.i18n.getMessage('msgSameLanguage') };
+    const parts = text.split(/(\n\s*\n)/);
+    const texts = parts.map((part, nr) => ({ nr, text: part, format: 'fliesstext' })).filter((t) => t.text.trim());
+    const answers = [...parts];
+    let fresh = 0;
+    try {
+      const end = await translatorFor(settings).translate({
+        direction: { von: from, nach: target, fachgebiet: SWT.Providers.subject(settings.lmStudioContext) },
+        source: pageUrl ? { art: 'seite', adresse: pageUrl.split('#')[0] } : { art: 'text', adresse: 'textfeld', titel: 'Textfeld' },
+        texts
+      }, {
+        signal: new AbortController().signal,
+        onHits: (hits) => hits.forEach((h) => { answers[h.nr] = h.translation; if (h.fresh) fresh++; })
+      });
+      if (end.failed.length === texts.length) return { success: false, error: end.failed[0].reason };
+      return { success: true, translatedText: answers.join(''), alternatives: [], apiType: settings.apiType, source: fresh ? 'api' : 'cache', tokens: 0 };
+    } catch (e) {
+      return { success: false, error: e.message, fatal: !!e.fatal };
+    }
+  }
+
+  async detectLanguage(text) {
+    const found = await chrome.i18n.detectLanguage(text).catch(() => null);
+    const best = found?.languages?.[0]?.language;
+    return best && best !== 'und' ? best.toLowerCase().split('-')[0] : 'en';
+  }
+
+  /** Fragen an den Speicher des gewählten Wegs: stats, sources, texts, preview, remove */
+  async memory(ask, content) {
+    if (!MEMORY_CALLS.includes(ask)) throw new Error('Unknown memory call');
+    return translatorFor(await chrome.storage.sync.get('apiType'))[ask](content);
   }
 
   chatProvider(settings) {
@@ -567,581 +497,6 @@ class TranslatorBackground {
       text, source, target, settings,
       (usage) => this.updateTokenStats(usage)
     );
-  }
-
-  /**
-   * Translation Queue für die Sprachmodell-Wege (v3.11.5)
-   * Sammelt einzelne Übersetzungsanfragen in GEORDNETER Queue
-   * Sendet sie als Batch und gibt Ergebnisse in EXAKT gleicher Reihenfolge zurück
-   * Index-basierte Zuordnung statt Text-Matching für 100% Reihenfolge-Garantie
-   */
-  async translateWithLlmQueue(text, source, target, pageUrl, settings, bypassCache = false) {
-    const queue = this.translationQueue;
-    const normalizedText = text.trim();
-    const langPair = `${source || 'auto'}:${target || 'de'}`;
-
-    // URL normalisieren für Buffer-Key (ohne Hash/Query für normale Seiten)
-    let normalizedUrl = '';
-    if (pageUrl) {
-      try {
-        const url = new URL(pageUrl);
-        normalizedUrl = url.origin + url.pathname;
-      } catch (e) {
-        normalizedUrl = pageUrl;
-      }
-    }
-
-    // 1. Schon im lokalen Buffer? (nur wenn nicht bypass)
-    const bufferKey = `${normalizedUrl}:${normalizedText}:${source}:${target}`;
-    if (!bypassCache && queue.buffer.has(bufferKey)) {
-      const cached = queue.buffer.get(bufferKey);
-      return {
-        success: true,
-        translatedText: cached,
-        apiType: settings.apiType,
-        source: 'buffer',
-        fromBuffer: true,
-        tokens: 0
-      };
-    }
-
-    // 2. Cache-Server hat translateText schon gefragt, hier nicht noch einmal
-
-    // 3. Bereits in der (alten) pending Map? → Auf selbes Promise warten
-    if (queue.pending.has(bufferKey)) {
-      return queue.pending.get(bufferKey).promise;
-    }
-    
-    // 4. Neuen Request in GEORDNETE Queue einfügen (mit Sequenznummer)
-    let resolvePromise, rejectPromise;
-    const promise = new Promise((resolve, reject) => {
-      resolvePromise = resolve;
-      rejectPromise = reject;
-    });
-    
-    const queueIndex = queue.nextIndex++;
-    const entry = {
-      index: queueIndex,
-      bufferKey,
-      text: normalizedText,
-      source,
-      target,
-      pageUrl,
-      langPair,
-      settings,
-      resolve: resolvePromise,
-      reject: rejectPromise,
-      promise
-    };
-    
-    // In beide Strukturen einfügen (Map für Duplikat-Check, Array für Reihenfolge)
-    queue.pending.set(bufferKey, entry);
-    queue.orderedQueue.push(entry);
-    
-    // 5. Verarbeitung planen (maxBatchSize wird zentral verwaltet)
-    this.scheduleQueueProcessing();
-    
-    return promise;
-  }
-
-  /** Übersetzung im Puffer merken; Map hält die Einfügereihenfolge, also fliegt der älteste Eintrag */
-  rememberTranslation(key, translation) {
-    const buffer = this.translationQueue.buffer;
-    buffer.delete(key);
-    buffer.set(key, translation);
-    if (buffer.size > this.translationQueue.maxBufferEntries) {
-      buffer.delete(buffer.keys().next().value);
-    }
-  }
-
-  /**
-   * Plant die Batch-Verarbeitung der Queue (v3.11.5)
-   */
-  scheduleQueueProcessing() {
-    const queue = this.translationQueue;
-    
-    // Bereits in Verarbeitung?
-    if (queue.isProcessing) return;
-    
-    // Timer zurücksetzen
-    if (queue.batchTimeout) {
-      clearTimeout(queue.batchTimeout);
-    }
-    
-    // Sofort senden wenn maxBatchSize erreicht
-    if (queue.orderedQueue.length >= queue.maxBatchSize) {
-      this.processTranslationQueue();
-      return;
-    }
-    
-    // Sonst nach kurzer Verzögerung (sammelt weitere Requests)
-    queue.batchTimeout = setTimeout(() => {
-      this.processTranslationQueue();
-    }, queue.batchDelay);
-  }
-  /**
-   * Verarbeitet die Translation Queue (v3.11.5)
-   * GARANTIERT: Ergebnisse werden in EXAKT der Reihenfolge zurückgegeben,
-   * in der die Requests eingegangen sind (Index-basierte Zuordnung)
-   */
-  async processTranslationQueue() {
-    const queue = this.translationQueue;
-    
-    if (queue.orderedQueue.length === 0 || queue.isProcessing) return;
-    
-    queue.isProcessing = true;
-    
-    // Aus geordneter Queue die ersten N Elemente nehmen (strikt in Reihenfolge!)
-    // Die Queue ist bereits nach Eingangsreihenfolge sortiert
-    const batchSize = Math.min(queue.maxBatchSize, queue.orderedQueue.length);
-    const entries = queue.orderedQueue.splice(0, batchSize); // Entfernt und gibt zurück
-    
-    // Texte in EXAKTER Reihenfolge extrahieren
-    const texts = entries.map(entry => entry.text);
-    const { source, target, pageUrl, langPair, settings } = entries[0];
-    const apiType = settings.apiType;
-    
-    // Sammle Übersetzungen für Bulk-Cache-Speicherung
-    const toCache = [];
-    
-    try {
-      const result = await this.batchTranslateWithLlm(texts, source, target, settings);
-
-      if (result.fatal) {
-        // Schlüssel, Rechte oder Abbruch: Einzelversuche ändern nichts, Meldung an alle Wartenden
-        for (const entry of entries) {
-          entry.resolve({ success: false, error: result.error, fatal: true, apiType });
-          queue.pending.delete(entry.bufferKey);
-        }
-      } else if (result.success && result.items && result.items.length === texts.length) {
-        // INDEX-BASIERTE Zuordnung: result.items[i] gehört zu entries[i]
-        for (let i = 0; i < entries.length; i++) {
-          const entry = entries[i];
-          const resultItem = result.items[i];
-          const translation = resultItem?.translation || entry.text;
-          
-          // In lokalen Buffer speichern
-          this.rememberTranslation(entry.bufferKey, translation);
-          
-          // Für Cache-Server sammeln (nur wenn unterschiedlich)
-          if (entry.text.trim() !== translation.trim() && entry.pageUrl) {
-            toCache.push({
-              pageUrl: entry.pageUrl,
-              original: entry.text,
-              translated: translation,
-              langPair: entry.langPair
-            });
-          }
-          
-          // Promise auflösen - IN REIHENFOLGE
-          entry.resolve({
-            success: true,
-            translatedText: translation,
-            apiType,
-            tokens: Math.floor((result.tokens || 0) / texts.length)
-          });
-          
-          // Aus pending Map entfernen
-          queue.pending.delete(entry.bufferKey);
-        }
-        
-      } else if (result.success && result.items) {
-        // Fallback: Anzahl stimmt nicht - Text-basiertes Matching als Backup
-        const resultMap = new Map();
-        result.items.forEach(item => {
-          resultMap.set(item.original.trim(), item.translation);
-        });
-        
-        for (const entry of entries) {
-          let translation = resultMap.get(entry.text) || entry.text;
-          
-          this.rememberTranslation(entry.bufferKey, translation);
-          
-          if (entry.text.trim() !== translation.trim() && entry.pageUrl) {
-            toCache.push({
-              pageUrl: entry.pageUrl,
-              original: entry.text,
-              translated: translation,
-              langPair: entry.langPair
-            });
-          }
-          
-          entry.resolve({
-            success: true,
-            translatedText: translation,
-            apiType,
-            tokens: Math.floor((result.tokens || 0) / texts.length)
-          });
-          
-          queue.pending.delete(entry.bufferKey);
-        }
-        
-      } else {
-        // Batch fehlgeschlagen - einzeln übersetzen (in Reihenfolge!)
-        for (const entry of entries) {
-          try {
-            const singleResult = await this.translateWithLlm(entry.text, source, target, settings);
-            const translation = singleResult.success ? singleResult.translatedText : entry.text;
-            
-            this.rememberTranslation(entry.bufferKey, translation);
-            
-            if (entry.text.trim() !== translation.trim() && entry.pageUrl) {
-              toCache.push({
-                pageUrl: entry.pageUrl,
-                original: entry.text,
-                translated: translation,
-                langPair: entry.langPair
-              });
-            }
-            
-            entry.resolve(singleResult.success ? singleResult : {
-              success: true,
-              translatedText: entry.text,
-              apiType,
-              tokens: 0
-            });
-          } catch (e) {
-            entry.resolve({ success: true, translatedText: entry.text, apiType, tokens: 0 });
-          }
-          
-          queue.pending.delete(entry.bufferKey);
-        }
-      }
-      
-      // Cache-Server Bulk-Store (async, nicht blockierend)
-      if (toCache.length > 0 && CacheServer.config.enabled && CacheServer.config.mode !== 'local-only') {
-        CacheServer.bulkStore(toCache).catch(e => {
-          console.warn('[Queue] Cache-Server Speicherung fehlgeschlagen:', e);
-        });
-      }
-      
-    } catch (e) {
-      console.warn('[Queue] Kritischer Fehler:', e);
-      
-      // Alle entries mit Fehler auflösen (nicht ablehnen, damit Content-Script weiterarbeitet)
-      for (const entry of entries) {
-        entry.resolve({ success: true, translatedText: entry.text, apiType: settings.apiType, tokens: 0, error: e.message });
-        queue.pending.delete(entry.bufferKey);
-      }
-    }
-    
-    queue.isProcessing = false;
-    
-    // Weitere Items in Queue? → Nächsten Batch starten
-    if (queue.orderedQueue.length > 0) {
-      this.scheduleQueueProcessing();
-    }
-  }
-
-  async translateBatch(texts, source, target, pageUrl = null, cacheOnly = false, bypassCache = false) {
-    // 1. Cache-Bulk-Check wenn aktiviert und URL vorhanden
-    const textHashMap = new Map(); // text → hash
-    const hashTextMap = new Map(); // hash → text
-    let cachedResults = [];
-    let textsToTranslate = [...texts];
-
-    const langPair = `${source || 'auto'}:${target || 'de'}`;
-
-    if (!bypassCache && CacheServer.config.enabled && CacheServer.config.mode !== 'local-only' && pageUrl) {
-      try {
-        for (const text of texts) {
-          const hash = await CacheServer.computeHash(pageUrl, text, langPair);
-          textHashMap.set(text, hash);
-          hashTextMap.set(hash, text);
-        }
-        
-        // Bulk-Abfrage - WICHTIG: pageUrl für url_hash übergeben!
-        const hashes = Array.from(textHashMap.values());
-        const cacheResult = await CacheServer.bulkGet(hashes, pageUrl);
-        
-        // Gecachte Ergebnisse extrahieren
-        for (const [hash, cached] of Object.entries(cacheResult.translations || {})) {
-          const originalText = hashTextMap.get(hash);
-          if (originalText && cached.translated) {
-            cachedResults.push({
-              original: originalText,
-              translation: cached.translated,
-              fromCache: true
-            });
-          }
-        }
-        
-        // Nur fehlende Texte übersetzen
-        if (cachedResults.length > 0) {
-          const cachedTexts = new Set(cachedResults.map(r => r.original));
-          textsToTranslate = texts.filter(t => !cachedTexts.has(t));
-        }
-      } catch (e) {
-        console.warn('[CacheServer] Batch-Cache-Check fehlgeschlagen:', e);
-      }
-    }
-
-    // Cache-Only Modus: Nur gecachte Ergebnisse zurückgeben (keine Übersetzung)
-    if (cacheOnly) {
-      return {
-        success: true,
-        items: cachedResults,
-        cacheHits: cachedResults.length,
-        translated: 0,
-        tokens: 0
-      };
-    }
-
-    // 2. Fehlende Texte übersetzen
-    let translatedResults = [];
-    let totalTokens = 0;
-    
-    if (textsToTranslate.length > 0) {
-      const settings = await this.loadProviderSettings();
-
-      if (SWT.Providers.isLlm(settings.apiType)) {
-        const result = await this.batchTranslateWithLlm(textsToTranslate, source, target, settings);
-        if (result.fatal) {
-          return { success: false, error: result.error, fatal: true, items: [] };
-        }
-        if (result.success) {
-          translatedResults = result.items;
-          totalTokens = result.tokens || 0;
-        }
-      } else {
-        // LibreTranslate: Einzeln übersetzen
-        for (const text of textsToTranslate) {
-          const result = await this.translateWithLibreTranslate(text, source, target, settings);
-          translatedResults.push({
-            original: text,
-            translation: result.success ? result.translatedText : text
-          });
-        }
-      }
-
-      // 3. Neue Übersetzungen im Cache speichern (nur wenn original ≠ translated)
-      if (translatedResults.length > 0 && pageUrl && CacheServer.config.enabled && CacheServer.config.mode !== 'local-only') {
-        const toStore = translatedResults
-          .filter(r => r.original.trim() !== r.translation.trim()) // Keine identischen
-          .map(r => ({
-            pageUrl,
-            original: r.original,
-            translated: r.translation
-          }));
-        
-        if (toStore.length > 0) {
-          CacheServer.bulkStore(toStore, langPair).catch((e) => console.warn('[Background] bulkStore Fehler:', e));
-        }
-      }
-    }
-
-    // 4. Ergebnisse zusammenführen (in Original-Reihenfolge)
-    const resultMap = new Map();
-    for (const r of [...cachedResults, ...translatedResults]) {
-      resultMap.set(r.original, r);
-    }
-    
-    const orderedResults = texts.map(text => 
-      resultMap.get(text) || { original: text, translation: text }
-    );
-
-    return {
-      success: true, 
-      items: orderedResults,
-      cacheHits: cachedResults.length,
-      translated: translatedResults.length,
-      tokens: totalTokens
-    };
-  }
-
-  async batchTranslateWithLlm(texts, source, target, settings) {
-    const provider = this.chatProvider(settings);
-    try {
-      const configError = provider.configError(settings);
-      if (configError) {
-        return { success: false, error: configError, fatal: true, items: [] };
-      }
-
-      // Smart Chunking: Texte in Sub-Batches unter der Token-Grenze aufteilen
-      const maxBatchTokens = MAX_BATCH_TOKENS;
-      const chunks = this.createSmartChunks(texts, maxBatchTokens);
-      
-      const allResults = [];
-      let totalTokensUsed = 0;  // Token-Summe über alle Chunks
-      let totalPromptTokens = 0;
-      let totalCompletionTokens = 0;
-      
-      for (const chunk of chunks) {
-        // Newlines durch Platzhalter ersetzen (verhindert Escape-Probleme)
-        const NEWLINE_PLACEHOLDER = '⏎';
-        const chunkWithPlaceholders = chunk.map(text => text.replace(/\n/g, NEWLINE_PLACEHOLDER));
-        
-        // Batch-Prompt mit Sprachplatzhaltern
-        const systemPrompt = BATCH_PROMPT
-          .replace(/{source}/g, provider.sourceLabel(source))
-          .replace(/{target}/g, provider.languageName(target))
-          + `\n\nWICHTIG: Das Zeichen "${NEWLINE_PLACEHOLDER}" markiert Zeilenumbrüche. Behalte sie exakt an der gleichen Position in der Übersetzung bei.`;
-
-        // Dynamisches Token-Limit basierend auf Chunk-Größe
-        // ~4 chars = 1 Token (grobe Schätzung), Output ca. 1.5x Input
-        const estimatedInputTokens = chunkWithPlaceholders.reduce((sum, t) => sum + Math.ceil(t.length / 4), 0);
-        const estimatedOutputTokens = Math.ceil(estimatedInputTokens * 1.5) + 1000; // Buffer für JSON
-        const dynamicMaxTokens = Math.min(
-          Math.max(estimatedOutputTokens, 8000),  // Minimum 8000
-          maxBatchTokens
-        );
-
-        const result = await provider.complete(
-          provider.batchBody(systemPrompt, chunkWithPlaceholders, dynamicMaxTokens, settings),
-          settings
-        );
-        const content = result.choices[0].message.content;
-        const parsed = JSON.parse(content);
-        
-        // Token-Stats sammeln und aktualisieren
-        if (result.usage) {
-          totalTokensUsed += result.usage.total_tokens || 0;
-          totalPromptTokens += result.usage.prompt_tokens || 0;
-          totalCompletionTokens += result.usage.completion_tokens || 0;
-          await this.updateTokenStats(result.usage);
-        }
-        
-        // VALIDIERUNG: Prüfen ob alle Texte übersetzt wurden
-        const receivedItems = parsed.items || [];
-        
-        // Normalisierungs-Funktion für Vergleich
-        const normalizeText = (text) => text?.trim().replace(/\s+/g, ' ') || '';
-        
-        // Map für Platzhalter-Texte → Original-Texte
-        // Key: Text MIT Platzhaltern (wie von LLM empfangen)
-        // Value: Original-Text OHNE Platzhalter
-        const placeholderToOriginalMap = new Map();
-        chunk.forEach((originalText, idx) => {
-          const withPlaceholder = chunkWithPlaceholders[idx];
-          placeholderToOriginalMap.set(normalizeText(withPlaceholder), originalText);
-        });
-        
-        if (receivedItems.length !== chunk.length) {
-          // Finde fehlende Texte (mit normalisiertem Vergleich)
-          // Vergleiche mit Platzhalter-Versionen, da LLM diese zurückgibt
-          const receivedNormalized = new Set(receivedItems.map(item => normalizeText(item.original)));
-          const missingIndices = chunkWithPlaceholders
-            .map((text, idx) => receivedNormalized.has(normalizeText(text)) ? -1 : idx)
-            .filter(idx => idx !== -1);
-          
-          if (missingIndices.length > 0) {
-            const missingTexts = missingIndices.map(idx => chunk[idx]);
-
-            // Retry: Fehlende Texte einzeln übersetzen (Original ohne Platzhalter)
-            for (const missingText of missingTexts) {
-              const retryResult = await this.translateWithLlm(missingText, source, target, settings);
-              if (retryResult.success) {
-                receivedItems.push({
-                  original: missingText.replace(/\n/g, NEWLINE_PLACEHOLDER), // Für Map-Lookup
-                  translation: retryResult.translatedText
-                });
-                totalTokensUsed += retryResult.tokens || 0;
-              } else {
-                // Fallback: Original Text verwenden
-                receivedItems.push({
-                  original: missingText.replace(/\n/g, NEWLINE_PLACEHOLDER),
-                  translation: missingText
-                });
-              }
-            }
-          }
-        }
-        
-        // Original-Texte korrigieren (KI könnte sie verändert haben)
-        // UND Platzhalter zurück zu echten Newlines wandeln
-        const correctedItems = receivedItems.map(item => {
-          const normalized = normalizeText(item.original);
-          const originalText = placeholderToOriginalMap.get(normalized);
-          
-          // Platzhalter zurückwandeln
-          let correctedOriginal = originalText || item.original;
-          let correctedTranslation = item.translation;
-          
-          // Original: Platzhalter → echte Newlines (falls aus chunk)
-          correctedOriginal = correctedOriginal.replace(new RegExp(NEWLINE_PLACEHOLDER, 'g'), '\n');
-          // Translation: Platzhalter → echte Newlines
-          correctedTranslation = correctedTranslation.replace(new RegExp(NEWLINE_PLACEHOLDER, 'g'), '\n');
-          
-          return { 
-            original: correctedOriginal, 
-            translation: correctedTranslation 
-          };
-        });
-        
-        allResults.push(...correctedItems);
-      }
-      
-      // Token-Info in Antwort zurückgeben für content.js
-      return { 
-        success: true, 
-        items: allResults,
-        tokens: totalTokensUsed,
-        usage: {
-          total_tokens: totalTokensUsed,
-          prompt_tokens: totalPromptTokens,
-          completion_tokens: totalCompletionTokens
-        }
-      };
-    } catch (e) {
-      if (e.fatal) {
-        return { success: false, error: e.message, fatal: true, items: [] };
-      }
-      console.warn(`[${settings.apiType}] Batch-Fehler:`, e);
-      // Fallback: Einzeln übersetzen
-      const results = [];
-      let fallbackTokens = 0;
-      for (const text of texts) {
-        const result = await this.translateWithLlm(text, source, target, settings);
-        if (result.fatal) {
-          return { success: false, error: result.error, fatal: true, items: [] };
-        }
-        results.push({
-          original: text,
-          translation: result.success ? result.translatedText : text
-        });
-        fallbackTokens += result.tokens || 0;
-      }
-      return { success: true, items: results, tokens: fallbackTokens };
-    }
-  }
-
-  // Smart Chunking: Optimale Sub-Batches basierend auf Token-Limits
-  createSmartChunks(texts, maxBatchTokens) {
-    const chunks = [];
-    let currentChunk = [];
-    let currentTokens = 0;
-    
-    // System-Prompt Overhead (~500 Tokens) + JSON Overhead
-    const overheadTokens = 800;
-    const availableTokens = maxBatchTokens - overheadTokens;
-    
-    for (const text of texts) {
-      // Schätzung: ~4 chars = 1 Token, Output ca. 1.5x
-      const textTokens = Math.ceil(text.length / 4) * 2.5;
-      
-      // Einzelner Text zu lang? → Trotzdem hinzufügen (wird vom LLM gekürzt)
-      if (textTokens > availableTokens && currentChunk.length === 0) {
-        chunks.push([text]);
-        continue;
-      }
-      
-      // Würde Token-Limit überschreiten? → Neuen Chunk starten
-      if (currentTokens + textTokens > availableTokens && currentChunk.length > 0) {
-        chunks.push(currentChunk);
-        currentChunk = [];
-        currentTokens = 0;
-      }
-      
-      currentChunk.push(text);
-      currentTokens += textTokens;
-    }
-    
-    // Restlichen Chunk hinzufügen
-    if (currentChunk.length > 0) {
-      chunks.push(currentChunk);
-    }
-    
-    return chunks;
   }
 
   async sendToContentScript(tabId, message) {
@@ -1309,4 +664,4 @@ class TranslatorBackground {
   }
 }
 
-new TranslatorBackground();
+const translatorBackground = new TranslatorBackground();

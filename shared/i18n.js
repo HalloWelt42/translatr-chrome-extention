@@ -17,4 +17,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const msg = chrome.i18n.getMessage(el.dataset.i18nPlaceholder);
     if (msg) el.placeholder = msg;
   });
+
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    const msg = chrome.i18n.getMessage(el.dataset.i18nTitle);
+    if (msg) el.title = msg;
+  });
 });

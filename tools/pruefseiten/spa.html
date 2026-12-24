@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>App</title></head><body>
+<nav><button id="nav-a">Overview</button><button id="nav-b">Details</button><button id="more">Load more</button><button id="plus">Count up</button></nav>
+<p id="uhr">Time is running: 0 seconds</p><p id="zahl">You clicked zero times so far</p><main id="app"></main><div id="liste"></div>
+<script>
+// Hält wie ein Framework feste Verweise auf seine Textknoten und tauscht beim Wechsel den Inhalt
+const seiten = { a: ["Overview of the project", "The overview shows <a href='#x'>all open tasks</a> and their owners."], b: ["Details of the project", "The details explain every single step of the work."] };
+const app = document.getElementById("app"), zahl = document.getElementById("zahl").firstChild, uhr = document.getElementById("uhr").firstChild;
+let n = 0, s = 0, m = 0;
+function zeige(k) { app.replaceChildren(); const d = document.createElement("section"); d.innerHTML = `<h2>${seiten[k][0]}</h2><p>${seiten[k][1]}</p>`; app.append(d); }
+function gehe(k) { history.pushState({ k }, "", "?" + k); setTimeout(() => zeige(k), 120); }
+addEventListener("popstate", (e) => zeige(e.state?.k || "a"));
+document.getElementById("nav-a").onclick = () => gehe("a");
+document.getElementById("nav-b").onclick = () => gehe("b");
+document.getElementById("plus").onclick = () => { zahl.data = `You clicked ${["zero", "one", "two", "three", "four"][++n]} times so far`; };
+document.getElementById("more").onclick = () => { const p = document.createElement("p"); p.textContent = `Freshly loaded entry number ${++m} of the list.`; document.getElementById("liste").append(p); };
+setInterval(() => { uhr.data = `Time is running: ${++s} seconds`; }, 300);
+zeige("a");
+</script></body></html>

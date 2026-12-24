@@ -33,3 +33,4 @@ web-ext-artifacts/
 # Store-Assets (Screenshots, Promo-Bilder, Mock-Tools)
 store/
 popup/popup-screenshot.html
+pruefstand/

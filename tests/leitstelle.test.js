@@ -80,9 +80,9 @@ describe('Leitstelle-Anbieter', () => {
   });
 
   test('Seitenübersetzung (Batch) nennt das Modell ebenso', async () => {
-    fetchMock.mockResolvedValueOnce(completion({ items: [{ original: 'Hi', translation: 'Hallo' }] }));
-    const body = provider.batchBody('Prompt', ['Hi'], 2000, settings);
-    await provider.complete(body, settings);
+    fetchMock.mockResolvedValueOnce(completion({ items: [{ nr: 3, translation: 'Hallo' }] }));
+    const answers = await provider.translateMany([{ nr: 3, text: 'Hi' }], { von: 'en', nach: 'de', fachgebiet: '' }, settings, async () => {});
+    expect([...answers]).toEqual([[3, 'Hallo']]);
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).model).toBe('qwen/qwen3-next-80b');
   });
 

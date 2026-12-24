@@ -1,8 +1,8 @@
 /* Smart Translator - Content Script Styles */
 /* Progress Ring, Overlay, Dark-first Theming */
 
-/* === Design Tokens (Content Script Scope) === */
-:root {
+/* === Farben, nur für eigene Elemente: an :root überschrieben sie gleichnamige Farben der fremden Seite === */
+.swt-ui {
   --bg-base: #2b2a27;
   --bg-card: #35342f;
   --bg-elevated: #3e3d37;
@@ -27,7 +27,7 @@
 }
 
 @media (prefers-color-scheme: light) {
-  :root {
+  .swt-ui {
     --bg-base: #f5f5f4;
     --bg-card: #ffffff;
     --bg-elevated: #fafaf9;
@@ -310,7 +310,9 @@
   padding: 8px 12px;
   border-radius: var(--radius-sm);
   font-size: 13px;
-  max-width: 300px;
+  max-width: 420px;
+  max-height: 50vh;
+  overflow: hidden;
   word-break: break-word;
   opacity: 0;
   transition: opacity 0.15s ease;
@@ -321,16 +323,6 @@
 
 .swt-original-tooltip.swt-visible {
   opacity: 1;
-}
-
-.swt-original-tooltip::after {
-  content: '';
-  position: absolute;
-  bottom: -6px;
-  left: 20px;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-top: 6px solid var(--bg-card);
 }
 
 /* === Loading Tooltip mit Spinner === */
@@ -370,22 +362,9 @@
   to { transform: rotate(360deg); }
 }
 
-/* === Translated Text Wrapper === */
-.swt-translated-text {
-  background: rgba(217, 119, 6, 0.08);
-  border-radius: 2px;
-  padding: 0 2px;
-  margin: 0 -2px;
-  cursor: help;
-  transition: background 0.2s;
-}
-
-.swt-translated-text:hover {
-  background: rgba(217, 119, 6, 0.18);
-}
-
-.swt-translated-text.swt-showing-original {
-  background: rgba(255, 152, 0, 0.1);
+/* === Markierung übersetzter Stellen (ohne Elemente in der Seite) === */
+::highlight(swt-translated) {
+  background-color: rgba(217, 119, 6, 0.16);
 }
 
 /* === Progress === */
@@ -750,17 +729,6 @@
 
 .swt-progress.status-ai .swt-ring-percent {
   color: #4CAF50;
-}
-
-/* Plain-Text Paragraph Styling */
-.swt-pre-paragraph {
-  display: inline;
-}
-
-.swt-pre-paragraph.swt-translated-text {
-  background: rgba(21, 101, 192, 0.08);
-  border-radius: 2px;
-  padding: 1px 0;
 }
 
 /* === Notifications (Toast Stack - Unten Rechts) === */

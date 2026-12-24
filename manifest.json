@@ -1,62 +1,58 @@
 {
   "manifest_version": 3,
   "name": "__MSG_appName__",
-  "version": "1.47.1",
+  "version": "1.48.0",
   "description": "__MSG_appDescription__",
   "default_locale": "en",
-
   "permissions": [
     "storage",
     "contextMenus",
     "sidePanel"
   ],
-
   "host_permissions": [
     "http://*/*",
     "https://*/*"
   ],
-
   "background": {
     "service_worker": "service-worker.js"
   },
-
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
+      "matches": [
+        "<all_urls>"
+      ],
       "js": [
         "shared/providers.js",
         "shared/storage.js",
         "shared/icons.js",
-        "shared/cache-server.js",
-        "shared/cache-local.js",
-        "shared/cache-manager.js",
-        "content/domain-strategies.js",
+        "content/plain-text.js",
+        "content/segment.js",
+        "content/scanner.js",
+        "content/connection.js",
+        "content/page-session.js",
         "content/translator.js",
         "content/translator-ui.js",
-        "content/translator-cache.js",
-        "content/translator-dom.js",
-        "content/translator-export.js"
+        "content/page-control.js",
+        "content/translator-export.js",
+        "content/start.js"
       ],
-      "css": ["content/translator.css"],
+      "css": [
+        "content/translator.css"
+      ],
       "run_at": "document_end"
     }
   ],
-
   "action": {
     "default_popup": "popup/popup.html",
     "default_title": "__MSG_appDefaultTitle__"
   },
-
   "side_panel": {
     "default_path": "pages/sidepanel.html"
   },
-
   "options_page": "pages/options.html",
-
   "content_security_policy": {
     "extension_pages": "script-src 'self'; object-src 'self'; img-src 'self' https: data:;"
   },
-
   "icons": {
     "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",

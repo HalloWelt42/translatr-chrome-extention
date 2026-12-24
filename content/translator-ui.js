@@ -19,14 +19,9 @@
   SmartTranslator.prototype.showProgress = function(show) {
     if (show) {
       if (!this.progressOverlay) {
-        this.abortController = new AbortController();
-        this.translationAborted = false;
-        this.totalTokens = 0;
-        this.currentTokens = 0;
         this.isPaused = false;
         this.translationStartTime = Date.now();
-        this.processedItems = 0;
-        
+
         this.progressOverlay = document.createElement('div');
         this.progressOverlay.className = 'swt-ui swt-progress';
         this.progressOverlay.innerHTML = `
@@ -60,9 +55,9 @@
                 <span class="swt-progress-stats">0 / 0</span>
               </div>
               <div class="swt-progress-tokens">
-                <span class="swt-token-current">0</span>
+                <span class="swt-count-cache"></span>
                 <span class="swt-token-divider">•</span>
-                <span class="swt-token-total">0</span>
+                <span class="swt-count-fresh"></span>
               </div>
             </div>
           </div>
@@ -96,6 +91,7 @@
 
         pauseBtn.addEventListener('click', () => {
           self.isPaused = !self.isPaused;
+          self.session.pause(self.isPaused);
           setPauseState(self.isPaused);
           if (self.isPaused) {
             self.pauseStartTime = Date.now();
@@ -107,11 +103,11 @@
         // Stop Button (Abbruch)
         const stopBtn = this.progressOverlay.querySelector('.swt-progress-stop');
         stopBtn.addEventListener('click', () => {
-          self.translationAborted = true;
-          self.abortController?.abort();
+          self._announce = false;
+          self.session.stop();
           chrome.runtime.sendMessage({ action: 'CANCEL_PROVIDER_WAIT' }).catch(() => {});
           self.showProgress(false);
-          self.showNotification('Übersetzung abgebrochen', 'error');
+          self.showNotification(chrome.i18n.getMessage('msgStopped'), 'info');
         });
         
         // Minimierter Ring klickbar
@@ -129,7 +125,6 @@
           overlay?.remove();
           if (this.progressOverlay === overlay) {
             this.progressOverlay = null;
-            this.abortController = null;
             this.isPaused = false;
           }
         }, 300);
@@ -140,15 +135,9 @@
   /**
    * Progress-Anzeige aktualisieren
    */
-  SmartTranslator.prototype.updateProgress = function(current, total, tokenInfo = null) {
+  SmartTranslator.prototype.updateProgress = function(current, total, counts) {
     if (!this.progressOverlay) return;
-    
-    // Debug: Prüfen ob total sich ändert
-    if (this._lastTotal && this._lastTotal !== total) {
-    }
-    this._lastTotal = total;
-    
-    const percent = Math.round((current / total) * 100);
+    const percent = total ? Math.round((current / total) * 100) : 0;
 
     // Extension-Badge aktualisieren (throttled: alle 5%)
     if (!this._lastBadgePercent || percent >= this._lastBadgePercent + 5 || percent >= 100) {
@@ -178,48 +167,19 @@
     // ETA
     const etaText = this.progressOverlay.querySelector('.swt-eta-text');
     if (etaText) {
-      const eta = this.calculateETA(current, total);
-      if (eta !== null) {
-        etaText.textContent = this.formatETA(eta);
-      } else if (current < 3) {
-        etaText.textContent = chrome.i18n.getMessage('progressCalculating');
-      }
+      const eta = this.calculateETA(counts.fresh, total - current);
+      etaText.textContent = eta === null ? chrome.i18n.getMessage('progressCalculating') : this.formatETA(eta);
     }
-    
-    // Token-Info
-    if (tokenInfo) {
-      this.currentTokens = tokenInfo.tokens || 0;
-      this.totalTokens += this.currentTokens;
-      
-      const currentEl = this.progressOverlay.querySelector('.swt-token-current');
-      const totalEl = this.progressOverlay.querySelector('.swt-token-total');
-      if (currentEl) currentEl.textContent = this.formatTokens(this.currentTokens, false);
-      if (totalEl) totalEl.textContent = this.formatTokens(this.totalTokens, false);
-      
-      // Status-Indikator: Wechselt nur wenn sich der Zustand ändert
-      const cacheHits = tokenInfo.cacheHits || 0;
-      
-      if (this.currentTokens > 0) {
-        // KI aktiv (Tokens verbraucht)
-        this.updateSourceStatus?.('ai', true);
-      } else if (cacheHits > 0) {
-        // Cache aktiv (keine Tokens, aber Cache-Hits)
-        this.updateSourceStatus?.('cache', true);
-      }
-      // Sonst: Status bleibt wie er ist
-    }
+
+    this.progressOverlay.querySelector('.swt-count-cache').textContent = chrome.i18n.getMessage('progressFromCache', [counts.cache.toLocaleString('de-DE')]);
+    this.progressOverlay.querySelector('.swt-count-fresh').textContent = chrome.i18n.getMessage('progressFresh', [counts.fresh.toLocaleString('de-DE')]);
+    this.updateSourceStatus(counts.fresh ? 'ai' : counts.cache ? 'cache' : 'loading', true);
   };
 
-  /**
-   * Zeitschätzung berechnen
-   */
-  SmartTranslator.prototype.calculateETA = function(current, total) {
-    if (current < 3 || !this.translationStartTime) return null;
-    
-    const elapsed = Date.now() - this.translationStartTime;
-    const avgTimePerItem = elapsed / current;
-    const remaining = total - current;
-    return remaining * avgTimePerItem;
+  /** Restzeit aus dem bisherigen Tempo; null, solange zu wenig gerechnet ist */
+  SmartTranslator.prototype.calculateETA = function(fresh, remaining) {
+    if (fresh < 3 || !this.translationStartTime) return null;
+    return (remaining * (Date.now() - this.translationStartTime)) / fresh;
   };
 
   /**
@@ -239,21 +199,6 @@
     return `ca. ${hours}h ${remainingMins}m`;
   };
 
-
-  /**
-   * Token-Formatierung mit Tausendertrenner
-   */
-  SmartTranslator.prototype.formatTokens = function(num, useShort = false) {
-    if (useShort && num >= 1000000000) {
-      return (num / 1000000000).toFixed(1) + 'G';
-    } else if (useShort && num >= 1000000) {
-      return (num / 1000000).toFixed(1) + 'M';
-    } else if (useShort && num >= 10000) {
-      return (num / 1000).toFixed(1) + 'K';
-    } else {
-      return num.toLocaleString('de-DE');
-    }
-  };
 
   /**
    * Toast-Benachrichtigung anzeigen
@@ -334,7 +279,7 @@
   /**
    * Provider-Info und Übersetzungsrichtung im Overlay setzen
    */
-  SmartTranslator.prototype.updateProgressMeta = function(apiType, sourceLang, targetLang, extra) {
+  SmartTranslator.prototype.updateProgressMeta = function(apiType, sourceLang, targetLang, context) {
     if (!this.progressOverlay) return;
 
     const providerEl = this.progressOverlay.querySelector('.swt-progress-provider');
@@ -343,12 +288,9 @@
     if (providerEl) {
       const isLlm = SWT.Providers.isLlm(apiType);
       let label = SWT.Providers.label(apiType);
-      if (isLlm && extra?.model) {
-        label += ' - ' + extra.model.split('/').pop();
-      }
-      if (isLlm && extra?.context && extra.context !== 'general') {
+      if (isLlm && context && context !== 'general') {
         const names = { automotive: chrome.i18n.getMessage('contextShortAutomotive'), technical: chrome.i18n.getMessage('contextShortTechnical'), medical: chrome.i18n.getMessage('contextShortMedical'), legal: chrome.i18n.getMessage('contextShortLegal') };
-        label += ' (' + (names[extra.context] || extra.context) + ')';
+        label += ' (' + (names[context] || context) + ')';
       }
       providerEl.textContent = label;
     }

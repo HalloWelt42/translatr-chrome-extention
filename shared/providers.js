@@ -19,6 +19,10 @@
     DEFAULT: 'leitstelle',
     LLM_TYPES: ['leitstelle', 'lmstudio'],
     WAIT_KEY: 'providerWait',
+    // Name der Leitung zwischen Seite und Service Worker
+    PAGE_PORT: 'swt-page',
+    // Fachgebiet, wie es der Übersetzer als Teil der Richtung führt; ohne Eintrag: allgemein
+    SUBJECTS: { automotive: 'Kfz', technical: 'Technik und IT', medical: 'Medizin', legal: 'Recht' },
     // Ohne Vorgabe: die Adresse der eigenen Leitstelle steht in den Einstellungen (mit oder ohne /v1)
     LEITSTELLE_DEFAULT_URL: '',
     // Modell für die Leitstelle, solange in den Einstellungen keines gewählt ist
@@ -38,6 +42,15 @@
     /** Läuft der Weg über ein Sprachmodell (Prompts, Fachkontexte, Sprachliste LM)? */
     isLlm(apiType) {
       return this.LLM_TYPES.includes(this.current(apiType));
+    },
+
+    /** Versteht der Weg Marken im Satz (<x1>)? Sonst gehen Satzteile einzeln hinaus */
+    keepsMarks(apiType) {
+      return this.isLlm(apiType);
+    },
+
+    subject(context) {
+      return this.SUBJECTS[context] || '';
     },
 
     label(apiType) {

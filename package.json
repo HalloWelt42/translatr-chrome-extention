@@ -1,6 +1,6 @@
 {
   "name": "smart-translator",
-  "version": "1.47.1",
+  "version": "1.48.0",
   "description": "Browser-Erweiterung (Manifest V3) für Übersetzungen über die eigene Leitstelle, alternativ LM Studio oder LibreTranslate.",
   "main": "service-worker.js",
   "directories": {

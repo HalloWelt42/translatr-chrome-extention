@@ -3,12 +3,11 @@
     "message": "Smart Translator"
   },
   "appDescription": {
-    "message": "Intelligent translator with LibreTranslate, LM Studio and Cache Server"
+    "message": "Translates web pages and texts through your own Leitstelle, LM Studio or LibreTranslate, with a cache"
   },
   "appDefaultTitle": {
     "message": "Smart Translator"
   },
-
   "ctxTranslate": { "message": "Translate \"$TEXT$\"", "placeholders": { "TEXT": { "content": "$1" } } },
   "ctxTranslateWord": { "message": "Translate word" },
   "ctxTranslatePage": { "message": "Translate page" },
@@ -17,24 +16,14 @@
   "ctxExportText": { "message": "As text" },
   "ctxOpenSidePanel": { "message": "Open Side Panel" },
   "ctxSettings": { "message": "Settings" },
-
   "errTextTooShort": { "message": "Text too short or empty" },
   "errLibreNotConfigured": { "message": "LibreTranslate not configured. Please set URL in settings." },
   "errNoModel": { "message": "No LM Studio model selected" },
   "errPageTranslation": { "message": "Page translation error" },
   "errTimeout": { "message": "Timeout - Server not reachable" },
   "errNoTranslation": { "message": "No translation in response" },
-  "errNoModelSelected": { "message": "No model selected" },
-  "errEnterUrl": { "message": "Please enter URL" },
-  "errEnterServerUrl": { "message": "Please enter server URL" },
-  "errUploadFailed": { "message": "Upload failed" },
-  "errSaveFailed": { "message": "Save error" },
   "errPageNotReachable": { "message": "Error: Page not reachable" },
-  "errConnection": { "message": "Connection error" },
   "errGeneric": { "message": "Error" },
-  "errNoLocalCache": { "message": "No local cache available" },
-  "errDownloadNotImpl": { "message": "Download will be implemented in a future version" },
-
   "progressTitle": { "message": "Translating..." },
   "progressCalculating": { "message": "calculating..." },
   "btnResume": { "message": "Resume" },
@@ -46,57 +35,33 @@
   "btnTesting": { "message": "Testing..." },
   "btnTestConnection": { "message": "Test connection" },
   "btnTranslatePage": { "message": "Translate page" },
-  "btnRetranslate": { "message": "Retranslate" },
-
   "statusLoading": { "message": "Loading..." },
   "statusCache": { "message": "From server cache" },
   "statusAI": { "message": "AI translation" },
   "statusReady": { "message": "Ready" },
-  "statusTranslated": { "message": "Translated" },
   "statusOriginal": { "message": "Original" },
-
   "msgCopied": { "message": "Copied!" },
   "msgAltCopied": { "message": "Alternative copied!" },
   "msgSourceCopied": { "message": "Source text copied!" },
-  "msgViewSwitched": { "message": "View switched" },
-  "msgOriginalRestored": { "message": "Original texts restored" },
   "msgMarkdownExported": { "message": "Markdown exported" },
   "msgTextExported": { "message": "Text exported" },
-  "msgNoCacheFound": { "message": "No cache found" },
-  "msgBlocksLoaded": { "message": "text blocks loaded" },
   "msgSettingsSaved": { "message": "Settings saved!" },
   "msgSettingsReset": { "message": "Settings reset!" },
   "msgHistoryCleared": { "message": "History cleared" },
-  "msgCacheUpdated": { "message": "Cache updated" },
-  "msgPageCacheCleared": { "message": "Page cache cleared" },
   "msgTokensReset": { "message": "Token counter reset" },
-  "msgCacheEntryDeleted": { "message": "Cache entry deleted" },
-  "msgServerCacheDeleted": { "message": "Server cache entry deleted" },
-  "msgModelsLoaded": { "message": "model(s) loaded" },
-
-  "cacheOff": { "message": "Cache off" },
   "cacheBrowser": { "message": "Browser cache" },
   "cacheServer": { "message": "Server" },
-  "cacheHybrid": { "message": "Hybrid" },
-  "labelServerCache": { "message": "Server cache" },
-  "labelBrowserCache": { "message": "Browser cache" },
-  "labelHybridCache": { "message": "Server + Browser" },
-  "labelBuffer": { "message": "Buffer" },
-
   "contextGeneral": { "message": "General" },
   "contextAutomotive": { "message": "Automotive" },
   "contextTechnical": { "message": "Technical / IT" },
   "contextMedical": { "message": "Medical" },
   "contextLegal": { "message": "Legal" },
-
   "contextShortAutomotive": { "message": "Auto" },
   "contextShortTechnical": { "message": "IT" },
   "contextShortMedical": { "message": "Med" },
   "contextShortLegal": { "message": "Legal" },
-
   "providerLibre": { "message": "LibreTranslate" },
   "providerLMStudio": { "message": "LM Studio" },
-
   "popupCacheHint": { "message": "Cache available for this page" },
   "popupLoadCache": { "message": "Load cache" },
   "popupInputPlaceholder": { "message": "Enter text to translate..." },
@@ -104,14 +69,12 @@
   "popupPanel": { "message": "Panel" },
   "popupThanks": { "message": "Thanks" },
   "popupManageCache": { "message": "Manage cache" },
-
   "donateTitle": { "message": "Made with love" },
   "donateSubtitle": { "message": "Open source. No tracking, no ads, no compromises." },
   "donateKofi": { "message": "Ko-fi - Buy me a coffee" },
   "donateCryptoLabel": { "message": "Or via cryptocurrency:" },
   "donateCopyAddress": { "message": "Copy address" },
   "donateFooter": { "message": "Thank you for your support!" },
-
   "spTabTranslate": { "message": "Translate" },
   "spTabCache": { "message": "Cache" },
   "spTabStats": { "message": "Statistics" },
@@ -121,18 +84,16 @@
   "spContextNote": { "message": "Context note:" },
   "spPageActions": { "message": "Page actions" },
   "spLoadCache": { "message": "Load cache" },
-  "spPipelineSource": { "message": "Source" },
   "spToggleHover": { "message": "Show original on hover" },
   "spToggleHighlight": { "message": "Show highlighting" },
   "spToggleAutoCache": { "message": "Load cache" },
-  "spToggleNavCache": { "message": "Reload (SPA)" },
   "spCacheTotalSize": { "message": "Total size" },
-  "spCacheEntries": { "message": "Entries" },
   "spCacheRefresh": { "message": "Refresh" },
   "spCacheThisPage": { "message": "This page" },
-  "spCacheDeleteDomain": { "message": "Delete domain" },
   "spCacheEmpty": { "message": "No cache available" },
-  "spTokenUsage": { "message": "Token usage" },
+  "spTokenUsage": {
+    "message": "Texts and tokens"
+  },
   "spTokenTotal": { "message": "Total" },
   "spTokenPrompt": { "message": "Prompt" },
   "spTokenCompletion": { "message": "Completion" },
@@ -142,11 +103,9 @@
   "spHistoryTitle": { "message": "Translation history for text field" },
   "spHistoryClear": { "message": "Clear" },
   "spHistoryEmpty": { "message": "No translations yet" },
-
-  "optSubtitle": { "message": "Settings" },
   "optActiveBadge": { "message": "Active" },
   "optServerUrl": { "message": "Server URL" },
-  "optLibreUrlHint": { "message": "Base URL without /translate -- e.g. https://translate.max or http://localhost:5000" },
+  "optLibreUrlHint": { "message": "Base URL without /translate - e.g. https://translate.max or http://localhost:5000" },
   "optApiKeyLabel": { "message": "API Key (optional)" },
   "optApiKeyHint": { "message": "Only required for protected servers, leave empty otherwise" },
   "optLanguages": { "message": "Languages" },
@@ -164,14 +123,14 @@
   "optApiRequest": { "message": "Request" },
   "optApiResponse": { "message": "Response" },
   "optApiError": { "message": "Error" },
-  "optLmUrlHint": { "message": "IP and port of the LM Studio server -- e.g. http://192.168.1.30:1234 or http://localhost:1234" },
+  "optLmUrlHint": { "message": "IP and port of the LM Studio server - e.g. http://192.168.1.30:1234 or http://localhost:1234" },
   "optModel": { "message": "Model" },
   "optLoadModels": { "message": "Loading models..." },
   "optTemperature": { "message": "Temperature" },
   "optTemperatureHint": { "message": "0.1 = precise, 0.3 = natural, 0.5+ = creative" },
   "optMaxTokens": { "message": "Max Tokens" },
   "optMaxTokensHint": { "message": "2000 for normal texts, 4000 for long paragraphs" },
-  "optLmLanguagesHint": { "message": "LLMs can handle any language -- configure the selection list here" },
+  "optLmLanguagesHint": { "message": "LLMs can handle any language - configure the selection list here" },
   "optLmApiTitle": { "message": "LM Studio API" },
   "optLmApiDesc": { "message": "Local LLM with OpenAI-compatible API. Ideal for context-aware specialized translations with full data control." },
   "optLmUrlDoc": { "message": "Base URL of the LM Studio server, e.g. <code>http://192.168.1.30:1234</code> or <code>http://localhost:1234</code>. The path <code>/v1/chat/completions</code> is appended automatically." },
@@ -182,7 +141,7 @@
   "optLmMaxTokensDoc": { "message": "<code>2000</code> is sufficient for most texts. Increase to <code>4000</code> for long paragraphs. The model must support at least that much context." },
   "optLmCorsDoc": { "message": "Enable \"Enable CORS\" in LM Studio settings, otherwise the browser blocks requests." },
   "optSpecializedContexts": { "message": "Specialized Contexts" },
-  "optLmContextsDoc": { "message": "Automotive, Tech/IT, Medical, Legal -- selectable in the Side Panel. Affects translation terminology." },
+  "optLmContextsDoc": { "message": "Automotive, Tech/IT, Medical, Legal - selectable in the Side Panel. Affects translation terminology." },
   "optSystemPrompts": { "message": "System Prompts per Context" },
   "optPromptSourceTargetHint": { "message": "{source} and {target} are replaced with the selected languages." },
   "optPromptGeneral": { "message": "General" },
@@ -191,80 +150,37 @@
   "optPromptMedical": { "message": "Medical" },
   "optPromptLegal": { "message": "Legal" },
   "optQueryLoadedModels": { "message": "Query loaded models" },
-  "optBatchTitle": { "message": "Batch Processing" },
-  "optBatchSize": { "message": "Batch Size" },
-  "optTexts": { "message": "texts" },
-  "optBatchSizeHint": { "message": "Texts per API call -- higher = faster, but more memory" },
-  "optCacheFirst": { "message": "Check cache first" },
-  "optCacheFirstHint": { "message": "Load already translated texts from cache instead of retranslating" },
   "optPageTranslationTitle": { "message": "Page Translation" },
-  "optPageTranslationDesc": { "message": "Controls how texts are processed during full page translation." },
-  "optBatchSizeDoc": { "message": "Number of texts per API call. Higher = faster, but more memory usage. Default: 20" },
-  "optCacheFirstShort": { "message": "Cache first" },
-  "optCacheFirstDoc": { "message": "Load already translated texts from cache instead of retranslating. Saves API calls and speeds up repeated translations" },
+  "optPageTranslationDesc": {
+    "message": "Translates what is visible, then more as you scroll. Cached texts appear immediately."
+  },
   "optDisplayTitle": { "message": "Display & Behavior" },
   "optShowSelectionIcon": { "message": "Show selection icon" },
   "optShowSelectionIconHint": { "message": "Translation icon when selecting text on web pages" },
   "optTts": { "message": "Text-to-Speech" },
   "optTtsHint": { "message": "Read-aloud function for translations via browser speech synthesis" },
   "optShowAlternatives": { "message": "Show alternatives" },
-  "optShowAlternativesHint": { "message": "Alternative translation suggestions -- with LibreTranslate and LM Studio" },
+  "optShowAlternativesHint": { "message": "Alternative translation suggestions - with LibreTranslate and LM Studio" },
   "optInteractionTitle": { "message": "Interaction" },
   "optSelectionIconShort": { "message": "Selection Icon" },
   "optSelectionIconDoc": { "message": "Shows a translation icon when text is selected on a web page. Click to translate the selection instantly" },
   "optTtsDoc": { "message": "Read-aloud function for translations. Uses the browser's speech synthesis" },
   "optAlternativesShort": { "message": "Alternatives" },
-  "optAlternativesDoc": { "message": "Shows alternative translation suggestions. Only available with LM Studio -- LibreTranslate does not provide alternatives" },
+  "optAlternativesDoc": { "message": "Shows alternative translation suggestions. Only available with LM Studio - LibreTranslate does not provide alternatives" },
   "optFilterTitle": { "message": "Content Filter" },
   "optSkipCode": { "message": "Skip code blocks" },
   "optSkipCodeHint": { "message": "Do not translate <code>, <pre>, <kbd> elements" },
   "optSkipQuotes": { "message": "Skip quotes" },
   "optSkipQuotesHint": { "message": "Keep <blockquote> elements in original" },
-  "optFixSpacing": { "message": "Fix inline spacing" },
-  "optFixSpacingHint": { "message": "Insert spaces between adjacent inline tags (bold, links)" },
   "optFilterDocTitle": { "message": "Translation Filter" },
   "optFilterDocDesc": { "message": "Exclude certain content from translation." },
   "optCodeBlocksShort": { "message": "Code Blocks" },
   "optCodeBlocksDoc": { "message": "Do not translate elements like <code>, <pre>, <kbd> and <samp>. Prevents errors in code examples" },
   "optQuotesShort": { "message": "Quotes" },
   "optQuotesDoc": { "message": "Keep <blockquote> elements. Useful when original quotes should be preserved" },
-  "optInlineSpacingShort": { "message": "Inline Spacing" },
-  "optInlineSpacingDoc": { "message": "Automatically inserts spaces when inline tags (bold, italic, links) are directly adjacent" },
   "optCacheTitle": { "message": "Translation Cache" },
-  "optCacheHint": { "message": "Cache translations -- locally, on a server, or both" },
-  "optCacheMode": { "message": "Cache Mode" },
-  "optCacheModeLocalOnly": { "message": "Browser cache only (no server needed)" },
-  "optCacheModeServerOnly": { "message": "Server only (no browser cache)" },
-  "optCacheModeLocalFirst": { "message": "Browser cache preferred, server as fallback" },
-  "optCacheModeServerFirst": { "message": "Server preferred, browser cache as fallback" },
-  "optCacheModeHint": { "message": "Browser cache = stored in browser. Server = central, available across devices" },
-  "optCacheServerUrl": { "message": "Cache Server URL" },
-  "optCacheServerUrlHint": { "message": "Address of the SWT Cache Server -- e.g. http://192.168.1.20:8083 or http://localhost:8083" },
-  "optTimeout": { "message": "Timeout (ms)" },
-  "optTimeoutHint": { "message": "Default: 5000ms -- increase to 10000+ for slow connections" },
-  "optAutoLoadCache": { "message": "Auto-load cache" },
-  "optAutoLoadCacheHint": { "message": "Automatically apply existing translations on page load" },
-  "optTranslations": { "message": "Translations" },
-  "optCacheServerTitle": { "message": "SWT Cache Server" },
-  "optCacheServerDesc": { "message": "Central translation cache based on Python/FastAPI. Stores all translations server-side and makes them available across devices." },
-  "optFunctionality": { "message": "How it works" },
-  "optCacheFunctionalityDoc": { "message": "Translations are assigned to domains via SHA-256 hash and stored as files. No separate index needed" },
-  "optCacheModeDoc": { "message": "Determines the query order: Server/Local/Both. With \"Server only\" no LocalStorage is used" },
-  "optAutoLoadShort": { "message": "Auto-Load" },
-  "optAutoLoadDoc": { "message": "Automatically applies existing cache translations on page load, without manual click" },
-  "optTimeoutDoc": { "message": "Maximum wait time for server responses. If exceeded, the fallback mode is used" },
-  "optSave": { "message": "Save" },
-  "optRetrieve": { "message": "Retrieve" },
-  "optMoreEndpoints": { "message": "More Endpoints" },
-  "optStatsPerDomain": { "message": "Stats per domain" },
-  "optAllEntries": { "message": "All entries" },
-  "optDeleteDomain": { "message": "Delete domain" },
-  "optAllDomains": { "message": "All domains" },
-  "optOverallStats": { "message": "Overall statistics" },
-  "optHashCalculation": { "message": "Hash Calculation" },
   "optReset": { "message": "Reset" },
   "optSayThanks": { "message": "Say thanks" },
-
   "providerLeitstelle": { "message": "Leitstelle" },
   "errLmNotConfigured": { "message": "LM Studio is not set up. Please enter the server URL in the settings." },
   "errLeitstelleNoUrl": { "message": "The Leitstelle address is missing. Please enter it in the settings." },
@@ -287,7 +203,7 @@
   "optLeitstelleUrlHint": { "message": "Base address of your own Leitstelle, with or without /v1." },
   "optLeitstelleKey": { "message": "Key" },
   "optLeitstelleKeyHint": { "message": "Application key from the Leitstelle. Stays in this browser only and is never synced." },
-  "optLeitstelleModelHint": { "message": "The extension names this model with every request, the Leitstelle never picks one itself. \"Check connection\" fills the list of allowed models." },
+  "optLeitstelleModelHint": { "message": "Translates single terms with alternatives. Pages and longer texts go to the shared translator, which uses its own model. \"Check connection\" fills the list." },
   "optLeitstelleDesc": { "message": "Your own Leitstelle routes translations to the right language model in your home network: it loads models, balances load and wakes sleeping computers." },
   "optLeitstelleKeyDoc": { "message": "Create the application in the Leitstelle under Applications (rights text and uebersetzen) and paste its key here." },
   "optLeitstelleWaitTitle": { "message": "Waiting instead of errors" },
@@ -299,5 +215,143 @@
   "statusUnconfigured": { "message": "not set up" },
   "statusConnected": { "message": "connected" },
   "statusUnreachable": { "message": "unreachable" },
-  "statusConfigured": { "message": "configured" }
+  "statusConfigured": { "message": "configured" },
+  "msgSameLanguage": {
+    "message": "The page is already in the target language"
+  },
+  "errMarks": {
+    "message": "Links or formatting are missing in the translation"
+  },
+  "errServiceRestarted": {
+    "message": "The translator was restarted. Please start again, finished texts are saved."
+  },
+  "errDelete": {
+    "message": "Deleting failed"
+  },
+  "errWorkerGone": {
+    "message": "The extension does not respond. Please reload the page."
+  },
+  "msgStopped": {
+    "message": "Translation stopped"
+  },
+  "msgNothingCached": {
+    "message": "Nothing from this page is cached yet"
+  },
+  "msgNothingToTranslate": {
+    "message": "There is nothing to translate on this page"
+  },
+  "msgPageDone": {
+    "message": "Done: $1 texts, $2 from the cache"
+  },
+  "msgOffer": {
+    "message": "Translation available"
+  },
+  "msgMemoryConnected": {
+    "message": "Connected, $1 texts stored"
+  },
+  "progressFromCache": {
+    "message": "$1 from cache"
+  },
+  "progressFresh": {
+    "message": "$1 new"
+  },
+  "countOpen": {
+    "message": "$1 open"
+  },
+  "btnShowTranslation": {
+    "message": "Translation"
+  },
+  "cacheShared": {
+    "message": "Shared cache"
+  },
+  "spToggleWholePage": {
+    "message": "Whole page"
+  },
+  "spFollow": {
+    "message": "When following links"
+  },
+  "followAuto": {
+    "message": "keep translating"
+  },
+  "followCache": {
+    "message": "from cache only"
+  },
+  "followOff": {
+    "message": "stop"
+  },
+  "statCached": {
+    "message": "From cache"
+  },
+  "statFresh": {
+    "message": "Newly translated"
+  },
+  "memStatTexts": {
+    "message": "Texts"
+  },
+  "memStatPages": {
+    "message": "Pages"
+  },
+  "memDomains": {
+    "message": "Domains"
+  },
+  "memTextField": {
+    "message": "Text field"
+  },
+  "memBack": {
+    "message": "Back"
+  },
+  "memSearch": {
+    "message": "Search pages"
+  },
+  "memOpenPage": {
+    "message": "Open page"
+  },
+  "memTexts": {
+    "message": "$1 texts"
+  },
+  "memPages": {
+    "message": "$1 pages"
+  },
+  "memNothingHere": {
+    "message": "nothing stored"
+  },
+  "memNothingFound": {
+    "message": "Nothing found"
+  },
+  "memHold": {
+    "message": "Hold for 1 second to delete"
+  },
+  "memConsequence": {
+    "message": "Deletes $1 texts"
+  },
+  "memConsequenceKept": {
+    "message": "Deletes $1 of $2 texts. $3 stay because they are used elsewhere or were edited by hand."
+  },
+  "memDeleted": {
+    "message": "$1 texts deleted"
+  },
+  "optWholePageHint": {
+    "message": "Everything at once instead of while scrolling"
+  },
+  "optAutoLoad": {
+    "message": "Load cache on open"
+  },
+  "optAutoLoadHint": {
+    "message": "Texts already translated appear without a click"
+  },
+  "optCacheDoc": {
+    "message": "With the control center, the cache lives in the shared translator and serves all devices. With the other providers it lives in this browser. View and delete it in the side panel."
+  },
+  "memText": {
+    "message": "1 text"
+  },
+  "memPage": {
+    "message": "1 page"
+  },
+  "memConsequenceOne": {
+    "message": "Deletes 1 text"
+  },
+  "memDeletedOne": {
+    "message": "1 text deleted"
+  }
 }

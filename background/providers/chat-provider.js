@@ -43,10 +43,10 @@ const BATCH_RESPONSE_FORMAT = {
           items: {
             type: 'object',
             properties: {
-              original: { type: 'string' },
+              nr: { type: 'integer' },
               translation: { type: 'string' }
             },
-            required: ['original', 'translation'],
+            required: ['nr', 'translation'],
             additionalProperties: false
           }
         }
@@ -139,17 +139,30 @@ function createChatProvider(transport) {
       }
     },
 
-    /** Körper einer Batch-Vervollständigung (Texte als JSON-Liste) */
-    batchBody(systemPrompt, texts, maxTokens, settings) {
-      return {
+    /**
+     * Mehrere Texte in einer Anfrage, zugeordnet nur über die Nummer
+     * @param {{ nr, text }[]} texts
+     * @returns {Promise<Map<number, string>>}
+     */
+    async translateMany(texts, { von, nach, fachgebiet }, settings, updateTokenStats) {
+      const system = BATCH_PROMPT
+        .replace(/{source}/g, this.sourceLabel(von))
+        .replace(/{target}/g, this.languageName(nach))
+        + (fachgebiet ? `\nFachgebiet: ${fachgebiet}. Nutze die dort üblichen Begriffe.` : '');
+      const result = await transport.complete({
         messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: JSON.stringify(texts) }
+          { role: 'system', content: system },
+          { role: 'user', content: JSON.stringify(texts.map(({ nr, text }) => ({ nr, text }))) }
         ],
         temperature: settings.lmStudioTemperature || 0.1,
-        max_tokens: maxTokens,
+        // Ohne Grenze schreibt ein Modell, das sich verfängt, bis sein Kontext voll ist
+        max_tokens: texts.reduce((sum, t) => sum + t.text.length + 40, 200),
         response_format: BATCH_RESPONSE_FORMAT
-      };
+      }, settings);
+      if (result.usage) await updateTokenStats(result.usage);
+      let items = [];
+      try { items = JSON.parse(result.choices[0].message.content).items || []; } catch { /* abgeschnitten: alles fehlt */ }
+      return new Map(items.map((i) => [i.nr, i.translation]));
     },
 
     /**

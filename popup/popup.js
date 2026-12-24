@@ -2,50 +2,19 @@
 // Refactored: Nutzt SWT.Utils, SWT.Toast, SWT.ApiBadge
 
 // ==========================================================================
-// State-Ableitung: Reine Logik, kein DOM
-// ==========================================================================
-const PopupState = {
-  derivePage(response) {
-    if (!response) return { translate: true, restore: false, active: false };
-    const busy = !!response.isTranslating;
-    return {
-      translate: !busy,
-      restore: !busy && (response.isTranslated || response.translatedCount > 0),
-      active: !!response.isTranslated
-    };
-  },
-
-  deriveLed(settings) {
-    const mode = settings.cacheServerMode || 'server-only';
-    const enabled = settings.cacheServerEnabled !== false;
-    const map = {
-      disabled:    { led: 'led-off',    text: chrome.i18n.getMessage('cacheOff') },
-      'local-only':  { led: 'led-green',  text: chrome.i18n.getMessage('cacheBrowser') },
-      'server-only': { led: 'led-green',  text: chrome.i18n.getMessage('cacheServer') },
-      fallback:    { led: 'led-yellow', text: chrome.i18n.getMessage('cacheHybrid') }
-    };
-    const key = !enabled ? 'disabled' : (map[mode] ? mode : 'fallback');
-    return map[key];
-  }
-};
-
-// ==========================================================================
 // Renderer: Wendet State auf DOM an, keine Logik
 // ==========================================================================
 const PopupRenderer = {
-  applyPageState(state) {
+  applyPage(info) {
+    const actions = SWT.PageState.deriveActions(info);
     const translateBtn = document.getElementById('translatePage');
-    const restoreBtn = document.getElementById('restorePage');
-    translateBtn.classList.toggle('disabled', !state.translate);
-    translateBtn.classList.toggle('active', state.active);
-    restoreBtn.classList.toggle('disabled', !state.restore);
-  },
-
-  applyLed(state) {
-    const led = document.getElementById('cacheLed');
-    const text = document.getElementById('cacheBadgeText');
-    if (led) led.className = `led ${state.led}`;
-    if (text) text.textContent = state.text;
+    const viewBtn = document.getElementById('restorePage');
+    translateBtn.classList.toggle('disabled', !actions.translate.enabled && !actions.continue.enabled);
+    translateBtn.classList.toggle('active', actions.translate.active);
+    viewBtn.classList.toggle('disabled', !actions.view.enabled);
+    viewBtn.querySelector('span:last-child').textContent =
+      chrome.i18n.getMessage(actions.view.shows === 'original' ? 'btnShowTranslation' : 'statusOriginal');
+    document.getElementById('cacheStatus').classList.toggle('hidden', !actions.loadCache.enabled);
   },
 
   setButtonLoading(btn, loading, sourceLang, targetLang) {
@@ -69,14 +38,6 @@ const PopupRenderer = {
     box.classList.add('show');
     box.classList.toggle('error', isError);
     box.textContent = text;
-  },
-
-  showCache(count, size) {
-    const el = document.getElementById('cacheStatus');
-    if (!el) return;
-    el.style.display = 'flex';
-    document.getElementById('cacheSize').textContent = SWT.Utils.formatBytes(size);
-    document.getElementById('cacheHint').textContent = `${count} Seite(n) gecacht`;
   }
 };
 
@@ -85,7 +46,6 @@ const PopupRenderer = {
 // ==========================================================================
 document.addEventListener('DOMContentLoaded', async () => {
   await loadSettings();
-  await checkPageCache();
   setupEventListeners();
   updateActionStates();
 
@@ -115,25 +75,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 async function updateActionStates() {
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.id) return;
-
-    if (!tab.url || tab.url.startsWith('chrome://') || tab.url.startsWith('chrome-extension://')) {
-      PopupRenderer.applyPageState({ translate: false, restore: false, active: false });
-      return;
-    }
-
-    const response = await chrome.tabs.sendMessage(tab.id, { action: 'GET_PAGE_INFO' }).catch(() => null);
-    PopupRenderer.applyPageState(PopupState.derivePage(response));
-  } catch (e) {}
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  const info = tab?.id ? await chrome.tabs.sendMessage(tab.id, { action: 'GET_PAGE_INFO' }).catch(() => null) : null;
+  PopupRenderer.applyPage(info);
 }
 
 async function loadSettings() {
   const settings = await chrome.storage.sync.get([
     'sourceLang', 'targetLang', 'apiType',
     'serviceUrl', 'lmStudioUrl', 'leitstelleUrl',
-    'cacheServerEnabled', 'cacheServerMode',
     'languagesLibre', 'languagesLM'
   ]);
 
@@ -167,19 +117,7 @@ async function loadSettings() {
   // LED-Status
   const apiLed = document.getElementById('apiLed');
   if (apiLed) apiLed.className = 'led led-green';
-  PopupRenderer.applyLed(PopupState.deriveLed(settings));
-}
-
-async function checkPageCache() {
-  try {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab) return;
-
-    const response = await chrome.tabs.sendMessage(tab.id, { action: 'GET_CACHE_INFO' });
-    if (response?.currentPageHasCache) {
-      PopupRenderer.showCache(response.entries.length, response.size);
-    }
-  } catch (e) {}
+  document.getElementById('cacheBadgeText').textContent = chrome.i18n.getMessage(apiType === 'leitstelle' ? 'cacheServer' : 'cacheBrowser');
 }
 
 function setupEventListeners() {
@@ -290,8 +228,8 @@ function setupEventListeners() {
 
   // Page Actions -- datengetrieben
   const pageActions = {
-    translatePage: { action: 'TRANSLATE_PAGE', data: { mode: 'replace' } },
-    restorePage:   { action: 'RESTORE_PAGE' }
+    translatePage: { action: 'TRANSLATE_PAGE', data: { mode: 'continue' } },
+    restorePage:   { action: 'TOGGLE_TRANSLATION' }
   };
 
   for (const [id, cfg] of Object.entries(pageActions)) {

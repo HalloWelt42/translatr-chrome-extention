@@ -5,8 +5,7 @@
 const providerState = {
   leitstelle: { configured: false, tested: null },
   libretranslate: { configured: false, tested: null },  // tested: true/false/null
-  lmstudio: { configured: false, tested: null },
-  cacheServer: { configured: false, tested: null }
+  lmstudio: { configured: false, tested: null }
 };
 
 // Sprachenlisten (wird aus Storage geladen)
@@ -31,12 +30,9 @@ async function loadSettings() {
       // Anzeige
       'showSelectionIcon', 'enableTTS', 'showAlternatives',
       // Inhaltsfilter
-      'skipCodeBlocks', 'skipBlockquotes', 'fixInlineSpacing',
-      // Batch
-      'pageBatchSize', 'useCacheFirst',
-      // Cache
-      'cacheServerEnabled', 'cacheServerUrl', 'cacheServerMode',
-      'cacheServerTimeout',
+      'skipCodeBlocks', 'skipBlockquotes',
+      // Seite übersetzen
+      'wholePage', 'autoLoadCache', 'followMode',
       // Sprachen
       'languagesLibre', 'languagesLM',
     ]);
@@ -73,13 +69,11 @@ async function loadSettings() {
     const modelEl = document.getElementById('lmStudioModel');
     if (modelEl) modelEl.dataset.savedModel = settings.lmStudioModel || '';
 
-    // Batch
-    const pageBatchSize = settings.pageBatchSize || 20;
-    setVal('pageBatchSize', pageBatchSize);
-    const pageBatchSizeValueEl = document.getElementById('pageBatchSizeValue');
-    if (pageBatchSizeValueEl) pageBatchSizeValueEl.textContent = pageBatchSize;
-    setChecked('useCacheFirst', settings.useCacheFirst !== false);
-    
+    // Seite übersetzen
+    setChecked('wholePage', settings.wholePage === true);
+    setChecked('autoLoadCache', settings.autoLoadCache === true);
+    setVal('followMode', settings.followMode || SWT.Storage.defaultSettings.followMode);
+
     // API-Typ setzen und UI aktualisieren
     setApiType(SWT.Providers.current(settings.apiType));
     
@@ -91,15 +85,6 @@ async function loadSettings() {
     // Inhaltsfilter
     setChecked('skipCodeBlocks', settings.skipCodeBlocks !== false);
     setChecked('skipBlockquotes', settings.skipBlockquotes !== false);
-    setChecked('fixInlineSpacing', settings.fixInlineSpacing !== false);
-    
-    // Cache-Server
-    setChecked('cacheServerEnabled', settings.cacheServerEnabled !== false);
-    setVal('cacheServerUrl', settings.cacheServerUrl || '');
-    setVal('cacheServerMode', settings.cacheServerMode || 'server-only');
-    setVal('cacheServerTimeout', settings.cacheServerTimeout || 5000);
-    updateCacheServerUI(settings.cacheServerEnabled !== false);
-    updateCacheServerFields();
 
     // Sprachenlisten laden
     languagesLibre = settings.languagesLibre || SWT.Storage.defaultSettings.languagesLibre;
@@ -133,11 +118,10 @@ function setupEventListeners() {
     el.addEventListener('input', () => {
       autoSave();
       // URL-Felder: Status zurücksetzen und Provider-State aktualisieren
-      if (el.id === 'serviceUrl' || el.id === 'lmStudioUrl' || el.id === 'leitstelleUrl' || el.id === 'cacheServerUrl') {
+      if (el.id === 'serviceUrl' || el.id === 'lmStudioUrl' || el.id === 'leitstelleUrl') {
         if (el.id === 'leitstelleUrl') providerState.leitstelle.tested = null;
         if (el.id === 'serviceUrl') providerState.libretranslate.tested = null;
         if (el.id === 'lmStudioUrl') providerState.lmstudio.tested = null;
-        if (el.id === 'cacheServerUrl') providerState.cacheServer.tested = null;
         updateProviderStates();
       }
     });
@@ -205,38 +189,8 @@ function setupEventListeners() {
     });
   }
   
-  // Seiten-Batch-Größe Slider (v3.11.5)
-  const pageBatchSlider = document.getElementById('pageBatchSize');
-  const pageBatchValue = document.getElementById('pageBatchSizeValue');
-  if (pageBatchSlider && pageBatchValue) {
-    pageBatchSlider.addEventListener('input', (e) => {
-      pageBatchValue.textContent = e.target.value;
-    });
-  }
-  
-  // Cache-Server Enabled Checkbox (v3.8)
-  const cacheServerEnabledEl = document.getElementById('cacheServerEnabled');
-  if (cacheServerEnabledEl) {
-    cacheServerEnabledEl.addEventListener('change', (e) => {
-      updateCacheServerUI(e.target.checked);
-    });
-  }
+  document.getElementById('testMemory').addEventListener('click', checkMemory);
 
-  // Cache-Modus: Server-Felder ein/ausblenden + sofort speichern
-  const cacheModeEl = document.getElementById('cacheServerMode');
-  if (cacheModeEl) {
-    cacheModeEl.addEventListener('change', () => {
-      updateCacheServerFields();
-      chrome.storage.sync.set({ cacheServerMode: cacheModeEl.value });
-    });
-  }
-  
-  // Cache-Server Test Button
-  const testCacheBtn = document.getElementById('testCacheServer');
-  if (testCacheBtn) {
-    testCacheBtn.addEventListener('click', testCacheServer);
-  }
-  
   // Sprachen hinzufügen
   setupLanguageAdd('Libre');
   setupLanguageAdd('LM');
@@ -459,9 +413,10 @@ async function saveSettings() {
       lmStudioTemperature: getFloat('lmStudioTemperature', 0.1),
       lmStudioMaxTokens: getInt('lmStudioMaxTokens', 2000),
       
-      // Batch
-      pageBatchSize: getInt('pageBatchSize', 20),
-      useCacheFirst: getChecked('useCacheFirst', true),
+      // Seite übersetzen
+      wholePage: getChecked('wholePage'),
+      autoLoadCache: getChecked('autoLoadCache'),
+      followMode: getVal('followMode', SWT.Storage.defaultSettings.followMode),
       
       // UI Optionen
       showSelectionIcon: getChecked('showSelectionIcon', true),
@@ -471,13 +426,6 @@ async function saveSettings() {
       // Inhaltsfilter
       skipCodeBlocks: getChecked('skipCodeBlocks', true),
       skipBlockquotes: getChecked('skipBlockquotes', true),
-      fixInlineSpacing: getChecked('fixInlineSpacing', true),
-      
-      // Cache-Server
-      cacheServerEnabled: getChecked('cacheServerEnabled', true),
-      cacheServerUrl: getVal('cacheServerUrl', '').trim(),
-      cacheServerMode: getVal('cacheServerMode', 'server-only'),
-      cacheServerTimeout: getInt('cacheServerTimeout', 5000),
 
       // Sprachenlisten
       languagesLibre,
@@ -568,35 +516,16 @@ async function testTranslate(apiType, testInput) {
   return { success: true, translation: result.translatedText };
 }
 
-// ============================================================================
-// Cache-Backend Funktionen (v3.8)
-// ============================================================================
-
-/**
- * Cache-Server UI aktualisieren
- */
-function updateCacheServerUI(enabled) {
-  const panel = document.getElementById('cacheserver-settings');
-  if (panel) panel.classList.toggle('active', enabled);
-  updateCacheServerFields();
-}
-
-function updateCacheServerFields() {
-  const mode = document.getElementById('cacheServerMode')?.value || 'server-only';
-  const needsServer = mode !== 'local-only';
-  const serverFields = document.getElementById('cacheServerFields');
-  if (serverFields) serverFields.classList.toggle('hidden', !needsServer);
-
-  // Server-Optionen im Dropdown deaktivieren wenn keine Cache-URL
-  const url = document.getElementById('cacheServerUrl')?.value.trim();
-  const modeSelect = document.getElementById('cacheServerMode');
-  if (modeSelect) {
-    for (const opt of modeSelect.options) {
-      if (opt.value !== 'local-only') {
-        opt.disabled = !url;
-      }
-    }
-  }
+/** Antwortet der Speicher des gewählten Wegs? Bei der Leitstelle prüft das auch das Recht auf den Übersetzer */
+async function checkMemory() {
+  const result = document.getElementById('memoryTestResult');
+  result.className = 'test-result';
+  result.textContent = chrome.i18n.getMessage('btnTesting');
+  const answer = await chrome.runtime.sendMessage({ action: 'MEMORY', ask: 'stats' });
+  result.classList.add(answer?.success ? 'success' : 'error');
+  result.textContent = answer?.success
+    ? chrome.i18n.getMessage('msgMemoryConnected', [answer.result.texts.toLocaleString(chrome.i18n.getUILanguage())])
+    : answer?.error || chrome.i18n.getMessage('errGeneric');
 }
 
 // === Provider-Status ===
@@ -606,19 +535,16 @@ function updateProviderStates() {
   const leitstelleKey = document.getElementById('leitstelleKey')?.value.trim();
   const libreUrl = document.getElementById('serviceUrl')?.value.trim();
   const lmUrl = document.getElementById('lmStudioUrl')?.value.trim();
-  const cacheUrl = document.getElementById('cacheServerUrl')?.value.trim();
 
   providerState.leitstelle.configured = !!(leitstelleUrl && leitstelleKey);
   providerState.libretranslate.configured = !!libreUrl;
   providerState.lmstudio.configured = !!lmUrl;
-  providerState.cacheServer.configured = !!cacheUrl;
 
   // URL geändert -> Test-Status zurücksetzen
   updateStatusBadge('leitstelleStatus', providerState.leitstelle);
   updateStatusBadge('libreStatus', providerState.libretranslate);
   updateStatusBadge('lmStatus', providerState.lmstudio);
 
-  updateCacheServerFields();
 }
 
 function updateStatusBadge(id, state) {
@@ -639,137 +565,6 @@ function setProviderTested(provider, success) {
   if (provider === 'leitstelle') updateStatusBadge('leitstelleStatus', providerState.leitstelle);
   if (provider === 'libretranslate') updateStatusBadge('libreStatus', providerState.libretranslate);
   if (provider === 'lmstudio') updateStatusBadge('lmStatus', providerState.lmstudio);
-}
-
-/**
- * Cache-Server Verbindung testen
- */
-async function testCacheServer() {
-  const urlEl = document.getElementById('cacheServerUrl');
-  const resultEl = document.getElementById('cacheServerTestResult');
-  const statsEl = document.getElementById('cacheServerStats');
-  const totalEl = document.getElementById('cacheServerTotal');
-  const sizeEl = document.getElementById('cacheServerSize');
-  
-  const url = (urlEl ? urlEl.value.trim() : '').replace(/\/$/, '');
-  
-  if (!url) {
-    if (resultEl) {
-      resultEl.textContent = chrome.i18n.getMessage('errEnterUrl');
-      resultEl.className = 'test-result error';
-      resultEl.classList.remove('hidden');
-    }
-    return;
-  }
-  
-  if (resultEl) {
-    resultEl.textContent = chrome.i18n.getMessage('btnTesting');
-    resultEl.className = 'test-result';
-    resultEl.classList.remove('hidden');
-  }
-  
-  try {
-    // Health-Check
-    const healthResponse = await fetch(`${url}/health`, {
-      signal: AbortSignal.timeout(5000)
-    });
-    
-    if (!healthResponse.ok) {
-      throw new Error(`HTTP ${healthResponse.status}`);
-    }
-    
-    const healthData = await healthResponse.json();
-    
-    // Stats abrufen
-    const statsResponse = await fetch(`${url}/stats`, {
-      signal: AbortSignal.timeout(5000)
-    });
-    
-    if (resultEl) {
-      // Version nur anzeigen wenn vorhanden
-      const versionStr = healthData.version ? ` (v${healthData.version})` : '';
-      resultEl.textContent = `✓ Verbunden${versionStr}`;
-      resultEl.className = 'test-result success';
-    }
-    
-    if (statsResponse.ok && statsEl) {
-      const stats = await statsResponse.json();
-      statsEl.classList.remove('hidden');
-      
-      // Verschiedene mögliche Feldnamen unterstützen
-      const total = stats.total_translations || stats.total_entries || stats.entries || 0;
-      const sizeMb = stats.cache_size_mb || (stats.db_size ? stats.db_size / 1024 / 1024 : 0) || 0;
-      
-      if (totalEl) totalEl.textContent = total.toLocaleString();
-      if (sizeEl) sizeEl.textContent = sizeMb.toFixed(1);
-    }
-  } catch (error) {
-    if (resultEl) {
-      resultEl.textContent = '✗ ' + (error.message || 'Verbindungsfehler');
-      resultEl.className = 'test-result error';
-    }
-    if (statsEl) statsEl.classList.add('hidden');
-  }
-}
-
-/**
- * Lokalen Cache zum Server hochladen
- */
-async function syncLocalToServer() {
-  const btn = document.getElementById('syncUpload');
-  if (btn) btn.disabled = true;
-  
-  try {
-    // Lokalen Cache aus chrome.storage.local laden
-    const localData = await chrome.storage.local.get(null);
-    const translations = [];
-    
-    // Übersetzungs-Einträge filtern (Format: translation_hash_xxx)
-    for (const [key, value] of Object.entries(localData)) {
-      if (key.startsWith('translation_') && value.original && value.translated) {
-        translations.push({
-          original: value.original,
-          translated: value.translated,
-          translator: value.translator || 'local'
-        });
-      }
-    }
-    
-    if (translations.length === 0) {
-      SWT.Toast.show(chrome.i18n.getMessage('errNoLocalCache'), 'warning');
-      return;
-    }
-    
-    const url = document.getElementById('cacheServerUrl')?.value?.trim()?.replace(/\/$/, '');
-    if (!url) {
-      SWT.Toast.show(chrome.i18n.getMessage('errEnterServerUrl'), 'error');
-      return;
-    }
-    
-    const response = await fetch(`${url}/cache/bulk`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ translations })
-    });
-    
-    if (response.ok) {
-      const result = await response.json();
-      SWT.Toast.show(`Upload: ${result.created} neu, ${result.updated} aktualisiert`);
-    } else {
-      throw new Error(`HTTP ${response.status}`);
-    }
-  } catch (error) {
-    SWT.Toast.show(chrome.i18n.getMessage('errUploadFailed') + ': ' + error.message, 'error');
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
-
-/**
- * Server-Cache lokal speichern (Placeholder - benötigt Search-API)
- */
-async function syncServerToLocal() {
-  SWT.Toast.show(chrome.i18n.getMessage('errDownloadNotImpl'), 'warning');
 }
 
 // ============================================================================
