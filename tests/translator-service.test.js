@@ -73,6 +73,18 @@ test('Abbrechen beendet den Lauf bei der KI', async () => {
   expect(calls.at(-1)).toBe('DELETE laeufe/l');
 });
 
+test('Abbruch mitten im Anfordern: der Lauf wird trotzdem abbestellt', async () => {
+  const abort = new AbortController();
+  answers.push((signal) => new Promise((resolve, reject) => {
+    signal?.addEventListener('abort', () => reject(new Error('abort')));
+    setTimeout(() => resolve({ ok: true, status: 200, json: async () => ({ treffer: [], fehlt: [0, 1], lauf: 'l' }) }), 5);
+    abort.abort();
+  }), [204, null]);
+  await expect(translate(abort.signal)).rejects.toThrow();
+  await new Promise((r) => setTimeout(r, 15));
+  expect([...calls]).toEqual(['POST uebersetzungen/anfordern', 'DELETE laeufe/l']);
+});
+
 test('Kurze Aussetzer beim Warten werden wiederholt, eine Anforderung nicht', async () => {
   answers.push([200, { treffer: [], fehlt: [0, 1], lauf: 'l' }], [503, {}], [200, run({ zustand: 'fertig', treffer: [hit(0, 'a'), hit(1, 'b')] })]);
   expect((await translate()).hits).toHaveLength(2);

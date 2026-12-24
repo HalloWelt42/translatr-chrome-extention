@@ -27,7 +27,12 @@ const TranslatorService = {
   async translate(content, { onHits, signal, onAlive = () => {} }) {
     let texts = content.texts;
     for (let round = 0; ; round++) {
-      const answer = await this._call('POST', 'uebersetzungen/anfordern', { body: this._request({ ...content, texts }), signal });
+      // Ohne Abbruchsignal: sonst ginge die Kennung verloren, und die KI rechnete für niemanden weiter
+      const answer = await this._call('POST', 'uebersetzungen/anfordern', { body: this._request({ ...content, texts }) });
+      if (signal?.aborted) {
+        if (answer.lauf) this._cancel(answer.lauf);
+        throw signal.reason;
+      }
       onHits(this._hits(answer.treffer, false));
       if (!answer.lauf) {
         if (answer.meldung && answer.fehlt.length) throw new Error(answer.meldung);
@@ -61,10 +66,12 @@ const TranslatorService = {
         return { missing: [...open], failed };
       }
     } catch (e) {
-      if (signal?.aborted) this._call('DELETE', `laeufe/${run}`, {}).catch(() => {});
+      if (signal?.aborted) this._cancel(run);
       throw e;
     }
   },
+
+  _cancel(run) { this._call('DELETE', `laeufe/${run}`, {}).catch(() => {}); },
 
   // === Übersicht und Löschen ===
 
