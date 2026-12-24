@@ -94,7 +94,7 @@ class SmartTranslator {
       this.session.pause(this.session.paused);
     }
     // Andere Richtung oder anderer Weg: die Seite von vorn, sonst stünden zwei Sprachen nebeneinander
-    if (this.session?.active && ['apiType', 'sourceLang', 'targetLang', 'lmStudioContext', 'skipCodeBlocks', 'skipBlockquotes'].some((k) => changes[k])) {
+    if (this.session?.active && ['apiType', 'sourceLang', 'targetLang', 'lmStudioContext', 'skipCodeBlocks', 'keepQuotes'].some((k) => changes[k])) {
       const translate = this.session.mayTranslate;
       this.session.end();
       await this.startPage({ translate });

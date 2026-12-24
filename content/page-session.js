@@ -77,11 +77,7 @@
       this.paused = false;
       this.wholePage = settings.wholePage === true;
       if (!this.scanner) {
-        this.scanner = new SWT.Scanner({
-          skipCode: settings.skipCodeBlocks !== false,
-          skipQuotes: settings.skipBlockquotes !== false,
-          marks: SWT.Providers.keepsMarks(settings.apiType)
-        });
+        this.scanner = new SWT.Scanner(rulesOf(settings));
       }
       const first = this.scanner.scan(document.body);
       this._add(first);
@@ -101,7 +97,7 @@
 
     /** Wie viel dieser Seite schon im Speicher steht, ohne etwas zu ändern */
     async probe(settings) {
-      const scanner = new SWT.Scanner({ skipCode: true, skipQuotes: true, marks: SWT.Providers.keepsMarks(settings.apiType) });
+      const scanner = new SWT.Scanner(rulesOf(settings));
       const segments = scanner.scan(document.body).filter((s) => s.text.length > 20).slice(0, 60);
       if (!segments.length) return 0;
       this._sample = segments;
@@ -467,6 +463,14 @@
       if (best && best.language !== 'und' && (found.isReliable || best.percentage >= 60)) return best.language.toLowerCase().split('-')[0];
       return /^[a-z]{2,3}$/.test(page) ? page : 'en';
     }
+  }
+
+  function rulesOf(settings) {
+    return {
+      skipCode: settings.skipCodeBlocks !== false,
+      keepQuotes: settings.keepQuotes === true,
+      marks: SWT.Providers.keepsMarks(settings.apiType)
+    };
   }
 
   /** Sprunglinks liegen bis zum Fokus außerhalb der Seite; dorthin führt kein Blättern */

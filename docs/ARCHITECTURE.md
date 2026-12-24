@@ -54,6 +54,7 @@ Text, Abschnitt, Seite oder Domain: erst die Vorschau mit den Folgen, dann das L
 | `wholePage` | `false` | alles sofort statt beim Blättern |
 | `followMode` | `auto` | Verhalten beim Weiterklicken |
 | `autoLoadCache` | `false` | Vorhandenes beim Öffnen anzeigen |
-| `skipCodeBlocks`, `skipBlockquotes` | `true` | Quelltext, Zitate auslassen |
+| `skipCodeBlocks` | `true` | Quelltext auslassen |
+| `keepQuotes` | `false` | `<blockquote>` im Original lassen; aus, weil Anleitungen damit ihre Hinweise auszeichnen |
 
 Der Schlüssel der Leitstelle liegt nur in `chrome.storage.local`.

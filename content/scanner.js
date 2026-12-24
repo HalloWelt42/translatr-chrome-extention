@@ -32,7 +32,7 @@
   const MAX_SECTION = 190;
 
   class Scanner {
-    /** @param {{ skipCode: boolean, skipQuotes: boolean, marks: boolean }} rules marks: der Weg versteht Marken */
+    /** @param {{ skipCode: boolean, keepQuotes: boolean, marks: boolean }} rules marks: der Weg versteht Marken */
     constructor(rules) {
       this.rules = rules;
       this.byText = new WeakMap();      // Textknoten -> Abschnitt
@@ -89,7 +89,7 @@
     _excluded(el, tag) {
       if (el.classList.contains('swt-ui') || el.classList.contains('notranslate') || el.getAttribute('translate') === 'no') return true;
       if (el.isContentEditable) return true;
-      if (this.rules.skipQuotes && tag === 'blockquote') return true;
+      if (this.rules.keepQuotes && tag === 'blockquote') return true;
       return this.rules.skipCode && tag !== 'pre' && [...el.classList].some((c) => CODE_CLASS.test(c)) && !!el.querySelector('pre, code, .line');
     }
 

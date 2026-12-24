@@ -46,7 +46,13 @@ TEILE.artikel = async () => {
   ok("Gleicher Text zweimal", (await text("#p4")) === (await text("#p5")) && (await text("#p4")).endsWith("twice_de."));
   ok("Zeile mit Umbruch übersetzt", (await text("#p7")).includes("second_de line_de"), await text("#p7"));
   ok("Liste, Tabelle, Knopf, Menü", (await text("#ul")).includes("apple_de") && (await text("#t")).includes("Every_de") && (await text("#b")) === "Save_de changes_de" && (await text("#menu")).includes("Contact_de"));
-  ok("Quelltext, Zitat, notranslate unberührt", (await text("#code")).includes("never translate this") && (await text("#q")).startsWith("A quoted") && (await text("#no")).startsWith("Keep this"));
+  ok("Quelltext, notranslate unberührt", (await text("#code")).includes("never translate this") && (await text("#no")).startsWith("Keep this"));
+  ok("Zitat und Hinweiskasten übersetzt, Code darin bleibt", (await text("#q")).includes("quoted_de") && (await text("#hinweis")).includes("exports_de") && (await text("#hinweis code")) === "module", await text("#hinweis"));
+  ok("Eingeklappter Kasten: Überschrift übersetzt", (await text("#alt summary")).includes("mode_de"), await text("#alt"));
+  await b.klick("document.querySelector('#alt summary')");
+  await b.bis("document.querySelector('#alt p').textContent.includes('_de')");
+  ok("Aufgeklappter Kasten wird übersetzt", (await text("#alt p")).includes("differently_de"), await text("#alt p"));
+  await b.klick("document.querySelector('#alt summary')");
   await b.klick("document.querySelector('#b')");
   ok("Knopf der Seite arbeitet weiter", (await b.werte("document.querySelector('#b').dataset.n")) === "1");
   ok("Weit unten noch nicht übersetzt", !(await text("#f119")).includes("_de") && erst.remaining > 0, erst);
@@ -99,6 +105,19 @@ TEILE.artikel = async () => {
   await b.klick("document.querySelector('.swt-cache-indicator')");
   await b.bis("document.querySelector('#z1')?.textContent.includes('_de')");
   ok("Angebot lädt aus dem Speicher", (await text("#z1")).includes("_de"));
+
+  // Wer Zitate im Original will, bekommt sie so; umgeschaltet wird auf der offenen Seite
+  await b.gehe(`${a.adresse}/artikel.html`);
+  await b.fertig();
+  if (!(await b.welt("swtInstance.session?.active === true"))) await uebersetzen();
+  await b.bis("document.querySelector('#q').textContent.includes('_de')");
+  await b.welt("chrome.storage.sync.set({ keepQuotes: true }), true");
+  await b.bis("!document.querySelector('#q').textContent.includes('_de') && document.querySelector('#p1').textContent.includes('_de')");
+  ok("Schalter an: Zitate im Original, Rest übersetzt", !(await text("#q")).includes("_de") && !(await text("#hinweis")).includes("_de") && (await text("#p1")).includes("_de"), await text("#q"));
+  await b.welt("chrome.storage.sync.set({ keepQuotes: false }), true");
+  await b.bis("document.querySelector('#q').textContent.includes('_de')");
+  ok("Schalter aus: Zitate wieder übersetzt", (await text("#q")).includes("_de"), await text("#q"));
+  await b.fertig();
 
   // -- Schon deutsch -----------------------------------------------------------------------------------------------------
   await b.gehe(`${a.adresse}/deutsch.html`);

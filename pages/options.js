@@ -30,7 +30,7 @@ async function loadSettings() {
       // Anzeige
       'showSelectionIcon', 'enableTTS', 'showAlternatives',
       // Inhaltsfilter
-      'skipCodeBlocks', 'skipBlockquotes',
+      'skipCodeBlocks', 'keepQuotes',
       // Seite übersetzen
       'wholePage', 'autoLoadCache', 'followMode',
       // Sprachen
@@ -84,7 +84,7 @@ async function loadSettings() {
     
     // Inhaltsfilter
     setChecked('skipCodeBlocks', settings.skipCodeBlocks !== false);
-    setChecked('skipBlockquotes', settings.skipBlockquotes !== false);
+    setChecked('keepQuotes', settings.keepQuotes === true);
 
     // Sprachenlisten laden
     languagesLibre = settings.languagesLibre || SWT.Storage.defaultSettings.languagesLibre;
@@ -425,7 +425,7 @@ async function saveSettings() {
       
       // Inhaltsfilter
       skipCodeBlocks: getChecked('skipCodeBlocks', true),
-      skipBlockquotes: getChecked('skipBlockquotes', true),
+      keepQuotes: getChecked('keepQuotes', false),
 
       // Sprachenlisten
       languagesLibre,

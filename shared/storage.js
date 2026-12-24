@@ -87,7 +87,7 @@
 
       // Inhaltsfilter
       skipCodeBlocks: true,
-      skipBlockquotes: true,
+      keepQuotes: false,      // <blockquote> steht in Anleitungen meist für Hinweise, deshalb von Haus aus mit
 
       // Seitenübersetzung
       wholePage: false,       // false: was zu sehen ist und beim Blättern das Nächste
