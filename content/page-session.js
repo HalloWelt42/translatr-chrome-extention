@@ -58,6 +58,7 @@
       this.error = '';
       this.direction = null;
       this._running = 0;
+      this._windows = new Set();    // laufende Aufträge an die KI: { units, abort }
       this._rewrites = new WeakMap();
       this._dirty = new Set();
       this._observer = new MutationObserver((records) => this._onMutations(records));
@@ -131,6 +132,18 @@
       this.paused = paused;
       if (!paused) this._pump();
       this.events.onChange();
+    }
+
+    /**
+     * Auf der nächsten Seite wieder übersetzen, auch wenn diese nur aus dem Speicher kam oder eine Störung hatte. Bestellt
+     * wird erst nach dem Umbau der Seite, damit nichts mehr für die alte gerechnet wird.
+     */
+    resume() {
+      if (this.mayTranslate) return;
+      this.mayTranslate = true;
+      this.error = '';
+      this._dirty.add(document.body);
+      this._settle();
     }
 
     /** Hält das Übersetzen an; was fertig ist, bleibt stehen */
@@ -214,6 +227,8 @@
         }
         if (!unit.segments.size && unit.state !== 'asked') this.units.delete(key);
       }
+      // Aufträge, deren Texte alle verschwunden sind, hielten die neuen nur auf
+      for (const { units, abort } of this._windows) if (units.every((u) => !u.segments.size)) abort.abort();
     }
 
     _apply(unit, segment) {
@@ -333,12 +348,22 @@
 
     async _translate(units) {
       units.forEach((u) => { u.state = 'asked'; });
+      const window = { units, abort: new AbortController() };
+      this._windows.add(window);
       this._running++;
       this.events.onChange();
       const end = await this.connection.ask('translate', { direction: this.direction, source: this._source, texts: this._texts(units) },
-        (hits) => this._receive(units, hits));
+        (hits) => this._receive(units, hits), window.abort.signal);
+      this._windows.delete(window);
       this._running--;
-      if (end.cancelled) return;
+      if (end.cancelled) {
+        for (const unit of units) {
+          if (unit.state !== 'asked') continue;
+          unit.state = 'missing';
+          if (!unit.segments.size) this.units.delete(unit.key);
+        }
+        return this._pump();
+      }
       for (const { nr, reason } of end.failed) this._reject(units[nr], reason);
       for (const unit of units) if (unit.state === 'asked') unit.state = 'missing';
       if (end.error) return this._fail(end.error);

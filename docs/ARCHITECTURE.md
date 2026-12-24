@@ -30,6 +30,8 @@ Beide Übersetzer im Hintergrund haben dieselbe Schnittstelle: `lookup`, `transl
 
 `follow.js` merkt sich je Tab und Website, dass übersetzt wird (`chrome.storage.session`). `followMode` bestimmt, was die nächste Seite tut: `auto` übersetzt weiter, `cache` zeigt nur Vorhandenes, `off` nichts.
 
+Gemerkt wird der Wunsch des Menschen, nicht der Stand der Sitzung: Begann die Seite mit dem Hinweis "Übersetzung verfügbar" oder gab es eine Störung, übersetzt die nächste trotzdem weiter. Nur wer selbst anhält, bekommt danach nichts mehr übersetzt. Aufträge, deren Texte beim Wechsel verschwunden sind, bestellt die Sitzung einzeln ab, damit die neue Seite sofort an der Reihe ist.
+
 ## Zustand der Seite
 
 `shared/page-state.js` leitet aus der Auskunft der Seite ab, welche Knöpfe in Popup und Seitenleiste frei sind.

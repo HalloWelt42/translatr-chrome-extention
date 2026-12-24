@@ -40,8 +40,17 @@
     if (this.session.active || !chrome.runtime?.id) return;
     const address = this.lastAddress;
     const { follow } = this.settings.followMode === 'off' ? {} : await this.sendMessageSafe({ action: 'FOLLOW_GET' });
-    if (follow) return void await this.startPage({ translate: follow.translate && this.settings.followMode === 'auto', quiet: true });
-    if (this.settings.autoLoadCache) return void await this.startPage({ translate: false, quiet: true });
+    if (follow) {
+      this.wantsTranslation = follow.translate;
+      return void await this.startPage({ translate: follow.translate && this.settings.followMode === 'auto', quiet: true });
+    }
+    if (this.settings.autoLoadCache) {
+      const loaded = await this.startPage({ translate: false, quiet: true });
+      const { done, total } = this.session.status;
+      // Ein paar gemeinsame Wörter machen noch keine übersetzte Website; erst ab hier geht es beim Weiterklicken weiter
+      if (loaded && done >= total * OFFER_SHARE) this.follow({ translate: true });
+      return;
+    }
     const share = await this.session.probe(this.settings);
     if (share >= OFFER_SHARE && address === this.lastAddress && !this.session.active) this.showOffer();
   };
@@ -68,7 +77,7 @@
       if (!quiet) this.showNotification(chrome.i18n.getMessage('msgNothingCached'), 'info');
       return false;
     }
-    if (translate) this.follow({ translate: true });
+    if (!quiet) this.follow({ translate: true });
     this.scheduleStatus();
     return true;
   };
@@ -89,12 +98,23 @@
   page.showView = function (view) {
     if (!this.session.active) return;
     this.session.show(view);
-    this.follow(view === 'translation' ? { translate: this.session.mayTranslate } : null);
+    this.follow(view === 'translation' ? { translate: this.wantsTranslation } : null);
   };
 
   page.toggleTranslation = function () { this.showView(this.session.view === 'original' ? 'translation' : 'original'); };
 
+  /** Vom Menschen angehalten: gilt auch für die nächsten Seiten, bis er wieder übersetzt */
+  page.stopTranslation = function () {
+    this.session.stop();
+    this.follow({ translate: false });
+  };
+
+  /**
+   * Merkt sich, was auf den nächsten Seiten gilt. Das ist der Wunsch des Menschen, nicht der Stand der Sitzung: eine
+   * Störung oder ein Start aus dem Speicher ändert ihn nicht.
+   */
   page.follow = function (follow) {
+    if (follow) this.wantsTranslation = follow.translate;
     chrome.runtime.sendMessage({ action: 'FOLLOW_SET', follow }).catch(() => {});
   };
 
@@ -146,7 +166,7 @@
     offer.className = 'swt-ui swt-cache-indicator';
     offer.innerHTML = `${SWT.Icons.svg('translate')}<span></span>`;
     offer.querySelector('span').textContent = chrome.i18n.getMessage('msgOffer');
-    offer.addEventListener('click', () => this.startPage({ translate: false }));
+    offer.addEventListener('click', () => this.startPage({ translate: this.settings.followMode !== 'cache' }));
     document.body.appendChild(offer);
     this.offer = offer;
     requestAnimationFrame(() => offer.classList.add('swt-visible'));
@@ -229,6 +249,7 @@
     if (this.session.active) {
       if (this.settings.followMode === 'off' || this.session.view === 'original') this.session.end();
       else if (this.settings.followMode === 'cache') this.session.mayTranslate = false;
+      else if (this.wantsTranslation) this.session.resume();
       if (this.session.active) return this.scheduleStatus();
     }
     await this.waitForPage();

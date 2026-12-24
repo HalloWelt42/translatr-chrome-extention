@@ -104,7 +104,7 @@
         const stopBtn = this.progressOverlay.querySelector('.swt-progress-stop');
         stopBtn.addEventListener('click', () => {
           self._announce = false;
-          self.session.stop();
+          self.stopTranslation();
           chrome.runtime.sendMessage({ action: 'CANCEL_PROVIDER_WAIT' }).catch(() => {});
           self.showProgress(false);
           self.showNotification(chrome.i18n.getMessage('msgStopped'), 'info');

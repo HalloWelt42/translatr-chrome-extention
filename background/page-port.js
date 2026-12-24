@@ -11,17 +11,15 @@ function translatorFor(settings) {
 function servePages() {
   chrome.runtime.onConnect.addListener((port) => {
     if (port.name !== SWT.Providers.PAGE_PORT) return;
-    let abort = new AbortController();
+    const running = new Map();        // Nummer der Anfrage -> AbortController
     let open = true;
     const send = (message) => { if (open) try { port.postMessage(message); } catch { open = false; } };
-    port.onDisconnect.addListener(() => { open = false; abort.abort(); });
+    port.onDisconnect.addListener(() => { open = false; running.forEach((abort) => abort.abort()); });
     port.onMessage.addListener(async (message) => {
-      if (message.type === 'cancel') {
-        abort.abort();
-        abort = new AbortController();
-        return;
-      }
+      if (message.type === 'cancel') return void running.get(message.id)?.abort();
       const { type, id, direction, source, texts } = message;
+      const abort = new AbortController();
+      running.set(id, abort);
       const { signal } = abort;
       try {
         const translator = translatorFor(await chrome.storage.sync.get('apiType'));
@@ -40,6 +38,8 @@ function servePages() {
         send({ type: 'end', id, ...end });
       } catch (e) {
         if (!signal.aborted) send({ type: 'end', id, missing: [], failed: [], error: e.message });
+      } finally {
+        running.delete(id);
       }
     });
   });

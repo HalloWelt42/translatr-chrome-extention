@@ -1,5 +1,5 @@
 // Prüfstand gegen die Attrappe: alle Bedienwege auf eigenen Prüfseiten, ohne Netz und ohne KI.
-//   node tools/pruefstand.mjs [--ziel <ordner>] [--teil artikel|app|rfc|stoerung|oberflaeche|alternativen|bedienung]
+//   node tools/pruefstand.mjs [--ziel <ordner>] [--teil artikel|app|weiter|rfc|stoerung|oberflaeche|alternativen|bedienung]
 // Ohne --teil laufen alle Teile gleichzeitig, jeder mit eigenem Browser und eigener Attrappe.
 import path from "node:path";
 import { spawn } from "node:child_process";
@@ -11,7 +11,7 @@ const TEILE = {};
 const teil = arg("teil");
 const ziel = path.resolve(arg("ziel", path.join(HIER, "pruefstand")));
 if (!teil) {
-  const laeufe = ["artikel", "app", "rfc", "stoerung", "oberflaeche", "alternativen", "bedienung"].map((t) => new Promise((fertig) => {
+  const laeufe = ["artikel", "app", "weiter", "rfc", "stoerung", "oberflaeche", "alternativen", "bedienung"].map((t) => new Promise((fertig) => {
     const lauf = spawn(process.execPath, [process.argv[1], "--ziel", ziel, "--teil", t]);
     let aus = "";
     for (const strom of [lauf.stdout, lauf.stderr]) strom.on("data", (d) => { aus += d; });
@@ -155,6 +155,45 @@ TEILE.app = async () => {
   await b.welt("swtInstance.showView('original'), true");
   ok("App-Seite im Original", (await text("#app p")) === "The overview shows all open tasks and their owners.", await text("#app p"));
 
+};
+
+TEILE.weiter = async () => {
+  // -- Weiterklicken füllt die Lücken, gleich wie die Übersetzung begann (UEB-3) ----------------------------------------
+  const zu = async (knopf, wort) => {
+    await b.klick(`document.querySelector('#nav-${knopf}')`);
+    await b.bis(`document.querySelector('#app p')?.textContent.includes('${wort}_de')`, 4000);
+    return (await text("#app p"))?.includes(`${wort}_de`);
+  };
+  await b.gehe(`${a.adresse}/spa.html`);
+  await b.fertig(); await uebersetzen(); await b.fertig();
+  await b.welt("swtInstance.showView('original'), true");
+  await b.gehe(`${a.adresse}/spa.html`);
+  await b.bis("document.querySelector('.swt-cache-indicator.swt-visible')");
+  await b.klick("document.querySelector('.swt-cache-indicator')");
+  await b.fertig();
+  ok("Nach dem Hinweis 'Übersetzung verfügbar' übersetzt die nächste Seite weiter", await zu("b", "details"), await text("#app p"));
+
+  a.texte.clear();
+  a.steuern.aus = true;
+  await zu("a", "overview");
+  ok("Störung beim Weiterklicken: Original bleibt stehen", !(await text("#app p")).includes("_de"), await text("#app p"));
+  a.steuern.aus = false;
+  ok("Nach einer Störung übersetzt die nächste Seite weiter", await zu("b", "details"), await text("#app p"));
+
+  a.texte.clear();
+  a.steuern.laufMs = 2500;
+  const abgebrochen = a.zaehler.abgebrochen;
+  await b.klick("document.querySelector('#nav-a')");
+  await warte(700);
+  await b.klick("document.querySelector('#nav-b')");
+  await b.bis("document.querySelector('#app p').textContent.includes('details_de')", 9000);
+  ok("Schnelles Weiterklicken bestellt die verlassene Seite ab", a.zaehler.abgebrochen > abgebrochen && (await text("#app p")).includes("details_de"), [a.zaehler.abgebrochen - abgebrochen, await text("#app p")]);
+
+  a.steuern.laufMs = 20;
+  await b.fertig();
+  a.texte.clear();
+  await b.welt("swtInstance.stopTranslation(), true");
+  ok("Wer anhält, bekommt auch auf der nächsten Seite nichts übersetzt", !(await zu("a", "overview")), await text("#app p"));
 };
 
 TEILE.rfc = async () => {

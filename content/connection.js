@@ -21,21 +21,26 @@
      * @param {'lookup'|'translate'} type nur nachschlagen oder Fehlendes übersetzen
      * @param {{ direction, source, texts }} content
      * @param {(hits: {nr, translation, fresh}[]) => void} onHits
+     * @param {AbortSignal} [signal] bestellt nur diese Anfrage ab
      * @returns {Promise<{ missing: number[], failed: {nr, reason}[], error?: string, cancelled?: boolean }>}
      */
-    ask(type, content, onHits) {
+    ask(type, content, onHits, signal) {
       return new Promise((resolve) => {
         const id = this._next++;
+        signal?.addEventListener('abort', () => this._cancel(id), { once: true });
         this._open.set(id, { message: { type, id, ...content }, onHits, resolve, retries: 0 });
         this._send(id);
       });
     }
 
-    cancelAll() {
-      try { this._port?.postMessage({ type: 'cancel' }); } catch { /* Leitung ist schon zu */ }
-      const open = [...this._open.values()];
-      this._open.clear();
-      open.forEach((o) => o.resolve({ missing: [], failed: [], cancelled: true }));
+    cancelAll() { for (const id of [...this._open.keys()]) this._cancel(id); }
+
+    _cancel(id) {
+      const request = this._open.get(id);
+      if (!request) return;
+      this._open.delete(id);
+      try { this._port?.postMessage({ type: 'cancel', id }); } catch { /* Leitung ist schon zu */ }
+      request.resolve({ missing: [], failed: [], cancelled: true });
     }
 
     _connect() {
