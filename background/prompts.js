@@ -3,6 +3,17 @@
  * Funktionale LLM-Instruktionen (keine UI-Strings, nicht i18n-relevant)
  */
 
+/**
+ * Anrede und Ton je Zielsprache. Ohne feste Vorgabe entscheidet die KI für jeden Stapel neu, und auf einer Seite wechseln
+ * sich "Sie" und "du" ab. Die Bezeichnung ist eine aus der Auswahl des Übersetzers; sie zählt dort zum Schlüssel im
+ * Speicher: Wer sie ändert, lässt alles neu übersetzen.
+ */
+const TONES = { de: 'Sie, sachlich' };
+
+const toneFor = (target) => TONES[target.split('-')[0]] || '';
+
+const toneRule = (target) => (toneFor(target) ? `\nAnrede und Ton: ${toneFor(target)}. Halte das überall durch.` : '');
+
 const CONTEXT_PROMPTS = {
   general: `Du bist ein präziser Übersetzer. Übersetze den folgenden Text von {source} nach {target}.
 Gib eine natürliche, flüssige Übersetzung. Behalte die Formatierung bei.

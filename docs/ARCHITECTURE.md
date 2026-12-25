@@ -60,3 +60,5 @@ Text, Abschnitt, Seite oder Domain: erst die Vorschau mit den Folgen, dann das L
 | `keepQuotes` | `false` | `<blockquote>` im Original lassen; aus, weil Anleitungen damit ihre Hinweise auszeichnen |
 
 Der Schlüssel der Leitstelle liegt nur in `chrome.storage.local`.
+
+Die Anrede steht fest in `background/prompts.js` (`TONES`), für Deutsch "Sie, sachlich". Sie geht mit jeder Anfrage an den Übersetzer und zählt dort zum Schlüssel im Cache: Eine Änderung lässt alles neu übersetzen. Ein eigener Prompt in den Einstellungen bestimmt die Anrede selbst.

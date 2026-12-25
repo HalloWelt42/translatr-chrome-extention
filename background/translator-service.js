@@ -131,7 +131,10 @@ const TranslatorService = {
 
   // === Leitung ===
 
-  _request({ direction, source, texts }) { return { richtung: direction, quelle: source, texte: texts }; },
+  _request({ direction, source, texts }) {
+    const ton = toneFor(direction.nach);
+    return { richtung: direction, quelle: source, texte: texts, ...(ton && { hinweise: { ton } }) };
+  },
 
   _hits(list, fresh) { return list.map((t) => ({ nr: t.nr, translation: t.uebersetzung, fresh })); },
 

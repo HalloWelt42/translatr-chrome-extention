@@ -86,6 +86,12 @@ describe('Leitstelle-Anbieter', () => {
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).model).toBe('qwen/qwen3-next-80b');
   });
 
+  test('Anrede steht im Prompt, außer der eigene Prompt bestimmt sie selbst', () => {
+    expect(provider.buildSystemPrompt(settings, 'en', 'de')).toContain('Anrede und Ton: Sie');
+    expect(provider.buildSystemPrompt(settings, 'de', 'en')).not.toContain('Anrede');
+    expect(provider.buildSystemPrompt({ ...settings, lmStudioContext: 'custom', lmStudioCustomPrompt: 'Mein Prompt' }, 'en', 'de')).toBe('Mein Prompt');
+  });
+
   test('429: wartet nach Retry-After, meldet den Wartestand und versucht erneut', async () => {
     fetchMock
       .mockResolvedValueOnce(leitstelleError(429, 'gesperrt', 'Anwendung gesperrt', {}, { 'Retry-After': '7' }))

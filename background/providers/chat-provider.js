@@ -148,7 +148,7 @@ function createChatProvider(transport) {
       const system = BATCH_PROMPT
         .replace(/{source}/g, this.sourceLabel(von))
         .replace(/{target}/g, this.languageName(nach))
-        + (fachgebiet ? `\nFachgebiet: ${fachgebiet}. Nutze die dort üblichen Begriffe.` : '');
+        + (fachgebiet ? `\nFachgebiet: ${fachgebiet}. Nutze die dort üblichen Begriffe.` : '') + toneRule(nach);
       const result = await transport.complete({
         messages: [
           { role: 'system', content: system },
@@ -166,7 +166,7 @@ function createChatProvider(transport) {
     },
 
     /**
-     * Baut System-Prompt aus Kontext und Sprachen
+     * Baut System-Prompt aus Kontext und Sprachen; ein eigener Prompt bestimmt auch die Anrede selbst
      */
     buildSystemPrompt(settings, source, target) {
       const context = settings.lmStudioContext || 'general';
@@ -174,7 +174,7 @@ function createChatProvider(transport) {
 
       const prompt = context === 'custom' && customPrompt
         ? customPrompt
-        : CONTEXT_PROMPTS[context] || CONTEXT_PROMPTS.general;
+        : (CONTEXT_PROMPTS[context] || CONTEXT_PROMPTS.general) + toneRule(target);
 
       return prompt
         .replace(/{source}/g, this.sourceLabel(source))

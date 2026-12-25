@@ -43,6 +43,15 @@ test('Nachschlagen: Treffer und Fehlendes', async () => {
   expect(end).toEqual({ missing: [1], failed: [] });
 });
 
+test('Deutsch bekommt beim Nachschlagen und Übersetzen dieselbe feste Anrede, andere Sprachen keine', async () => {
+  const empty = [200, { treffer: [], fehlt: [] }];
+  answers.push(empty, empty, empty);
+  await service.lookup(content, { onHits: () => {} });
+  await translate();
+  await service.lookup({ ...content, direction: { von: 'de', nach: 'en', fachgebiet: '' } }, { onHits: () => {} });
+  expect(calls.bodies.map((b) => b.hinweise)).toEqual([{ ton: 'Sie, sachlich' }, { ton: 'Sie, sachlich' }, undefined]);
+});
+
 test('Übersetzen: erst der Speicher, dann der Lauf in Teilen', async () => {
   answers.push([200, { treffer: [hit(0, 'Hallo')], fehlt: [1], lauf: 'l' }], [200, run()], [200, run({ zustand: 'fertig', treffer: [hit(1, 'Du')], weiter: 1 })]);
   const { hits, end } = await translate();
